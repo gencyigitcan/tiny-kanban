@@ -74,6 +74,10 @@ export interface Card {
     epicId: string | null;
     sprintId: string | null;
     createdAt: number;
+    updatedAt?: number;
+    reporterId?: string;
+    reporterName?: string;
+    reporterEmail?: string;
     activity?: CardActivity[];
     blockedBy?: string[];
     blocks?: string[];
@@ -306,6 +310,12 @@ export interface ActivityLog {
     createdAt: number;
 }
 
+export interface WorkspaceSettings {
+    autoRolloverSprints?: boolean;
+    defaultSprintDays?: number;
+    emailNotificationsEnabled?: boolean;
+}
+
 export interface DbSchema {
     cards: Card[];
     epics: Epic[];
@@ -321,6 +331,7 @@ export interface DbSchema {
     customFields?: CustomFieldDefinition[];
     automations?: AutomationRule[];
     templates?: CardTemplate[];
+    settings?: WorkspaceSettings;
 }
 
 export interface CardTemplate {

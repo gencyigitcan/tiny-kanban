@@ -7,6 +7,8 @@ import { validate } from '../middleware/validate.js';
 import { NotFoundError, AppError, asyncHandler } from '../middleware/error.js';
 import { createCardSchema, updateCardSchema, createWorklogSchema } from '../lib/schemas.js';
 import { executeAutomations } from '../lib/automations_engine.js';
+import { dispatchBackgroundEmail, sendCardCreatedEmail, sendCardUpdatedEmail } from '../services/email.js';
+import { broadcastWorkspaceEvent } from '../agents/workspace_agent.js';
 import type { Card, WorklogEntry } from '../types/index.js';
 
 export const cardRouter = Router();
@@ -400,6 +402,14 @@ cardRouter.post('/:id/comments', (req, res) => {
     // Notify workspace managers when a team member adds a comment
     notifyWorkspaceManagers(db, card, `Yorum ekledi: "${textSnippet}"`, req.user, req).catch(() => {});
 
+    dispatchBackgroundEmail(() => sendCardUpdatedEmail({
+        db,
+        card,
+        actorName: authorName,
+        changes: [`Yeni yorum eklendi: "${textSnippet}"`],
+        tenantId: req.tenantId
+    }));
+
     res.status(201).json({ comment: newComment, comments: card.comments, activity: card.activity || [] });
 });
 
@@ -566,6 +576,10 @@ cardRouter.post('/', validate(createCardSchema), (req, res) => {
         epicId: body.epicId ?? null,
         sprintId: body.sprintId ?? null,
         createdAt: Date.now(),
+        updatedAt: Date.now(),
+        reporterId: req.user?.id,
+        reporterName: (body as any).reporterName || req.user?.name || 'Kullanıcı',
+        reporterEmail: (body as any).reporterEmail || req.user?.email || (req.user?.username?.includes('@') ? req.user.username : undefined),
         activity: [],
         blockedBy: body.blockedBy ?? [],
         blocks: body.blocks ?? [],
@@ -597,6 +611,16 @@ cardRouter.post('/', validate(createCardSchema), (req, res) => {
         workspaceId: req.tenantId || 'personal',
         environment: req.environment || getEnvironment(req)
     }, req);
+
+    dispatchBackgroundEmail(() => sendCardCreatedEmail({
+        db,
+        card,
+        creatorName: req.user?.name || card.reporterName || 'Kullanıcı',
+        creatorEmail: req.user?.email || (req.user?.username?.includes('@') ? req.user.username : undefined),
+        tenantId: req.tenantId
+    }));
+
+    broadcastWorkspaceEvent('card_created', { cardId: card.id, key: card.key }, req.tenantId);
 
     res.status(201).json(card);
 });
@@ -646,6 +670,7 @@ cardRouter.put('/:id', validate(updateCardSchema), asyncHandler(async (req, res)
         'subtasks', 'comments', 'worklogs', 'epicId', 'sprintId',
         'blockedBy', 'blocks', 'customFields',
         'slaTargetHours', 'slaDueAt', 'slaCompletedAt', 'slaBreached',
+        'reporterName', 'reporterEmail',
         'recurrence'
     ];
     for (const key of allowed) {
@@ -655,6 +680,7 @@ cardRouter.put('/:id', validate(updateCardSchema), asyncHandler(async (req, res)
     }
 
     const currentCard = db.cards[idx];
+    currentCard.updatedAt = Date.now();
 
     // If worklogs array was updated directly without explicit spentEffort, auto-recompute spentEffort
     if (req.body.worklogs !== undefined && req.body.spentEffort === undefined) {
@@ -816,6 +842,23 @@ cardRouter.put('/:id', validate(updateCardSchema), asyncHandler(async (req, res)
     // Notify workspace managers when a team member takes an action on a card
     await notifyWorkspaceManagers(db, db.cards[idx], details, req.user, req);
 
+    const emailChanges: string[] = [];
+    if (req.body.col && req.body.col !== oldCol) emailChanges.push(`Durum değişti: ${oldCol} → ${currentCard.col}`);
+    if (newAssignee !== undefined && newAssignee !== oldAssignee) emailChanges.push(`Atama değişti: ${oldAssignee || 'Atanmamış'} → ${newAssignee || 'Atanmamış'}`);
+    if (req.body.priority !== undefined && req.body.priority !== oldPriority) emailChanges.push(`Öncelik değişti: ${oldPriority} → ${req.body.priority}`);
+    if (req.body.dueDate !== undefined && req.body.dueDate !== oldDue) emailChanges.push(`Bitiş tarihi güncellendi: ${req.body.dueDate || 'Kaldırıldı'}`);
+    if (emailChanges.length > 0) {
+        dispatchBackgroundEmail(() => sendCardUpdatedEmail({
+            db,
+            card: currentCard,
+            actorName: req.user?.name || 'Kullanıcı',
+            changes: emailChanges,
+            tenantId: req.tenantId
+        }));
+    }
+
+    broadcastWorkspaceEvent('card_updated', { cardId: currentCard.id, key: currentCard.key }, req.tenantId);
+
     res.json(db.cards[idx]);
 }));
 
@@ -840,6 +883,8 @@ cardRouter.delete('/:id', (req, res) => {
         workspaceId: req.tenantId || 'personal',
         environment: req.environment || getEnvironment(req)
     }, req);
+
+    broadcastWorkspaceEvent('card_deleted', { cardId: req.params.id }, req.tenantId);
 
     res.json({ ok: true });
 });

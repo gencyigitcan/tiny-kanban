@@ -63,6 +63,8 @@ export const createCardSchema = z.object({
     blocks: z.array(z.string()).optional().default([]),
     customFields: z.record(z.string(), z.any()).optional().default({}),
     slaTargetHours: z.number().min(0).max(8760).nullable().optional(),
+    reporterName: z.string().max(100).optional(),
+    reporterEmail: z.string().email('Geçersiz e-posta adresi').optional().or(z.literal('')),
     recurrence: z.object({
         interval: z.enum(['daily', 'weekly', 'monthly']),
         nextRunAt: z.number().nullable().optional()
@@ -95,6 +97,8 @@ export const updateCardSchema = z.object({
     slaDueAt: z.number().nullable().optional(),
     slaCompletedAt: z.number().nullable().optional(),
     slaBreached: z.boolean().optional(),
+    reporterName: z.string().max(100).optional(),
+    reporterEmail: z.string().email('Geçersiz e-posta adresi').optional().or(z.literal('')),
     recurrence: z.object({
         interval: z.enum(['daily', 'weekly', 'monthly']),
         nextRunAt: z.number().nullable().optional()
