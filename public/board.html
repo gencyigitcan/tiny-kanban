@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kanban – Kurumsal Çevik Proje Yönetimi</title>
+    <meta name="description" content="Kanban çalışma alanı panosu, sprint yönetimi, efor takibi ve AI Copilot.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0052cc">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
@@ -130,6 +134,10 @@
                 <!-- PRIMARY ACTION: JIRA + OLUŞTUR BUTTON -->
                 <button class="jira-create-btn" id="addTaskBtn" onclick="openCardDetail(null)" type="button" title="Yeni Ticket / Görev Ekle">
                     ✚ Oluştur
+                </button>
+                <button class="jira-nav-menu-btn" id="aiCopilotBtn" onclick="window.showAISprintRisk && window.showAISprintRisk()" type="button" title="AI Sprint Risk & Copilot Analizi" style="margin-left:6px;background:rgba(99,102,241,0.12);color:#4f46e5;font-weight:600;">
+                    <span id="agentLiveDot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#94a3b8;margin-right:4px;"></span>
+                    <span>✨ AI Copilot</span>
                 </button>
             </nav>
         </div>

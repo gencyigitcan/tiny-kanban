@@ -3,8 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kanban – Yüksek Performanslı Mühendislik Ekipleri İçin Çevik Proje Yönetimi</title>
-    <meta name="description" content="Kanban v1.3: Işık hızında (<10ms), 5 entegre çevik görünüm, adli düzeyde aktivite ve efor denetimi, sıfır güven veri izolasyonu ve 100/100 OWASP kurumsal güvenlik.">
+    <title>Kanban – Yapay Zeka Destekli Kurumsal Çevik Proje Yönetimi</title>
+    <meta name="description" content="Kanban: Cloudflare Agents mimarisiyle gerçek zamanlı pano, otonom sprint devri, AI Copilot risk analizi, e-posta bildirimleri ve sıfır güven veri izolasyonu sunan yeni nesil çevik proje yönetim platformu.">
+    <meta name="keywords" content="kanban, çevik proje yönetimi, agile, scrum, sprint yönetimi, jira alternatifi, ai copilot, kurumsal görev takibi">
+    <meta name="author" content="Kanban Platform">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="canonical" href="https://kanban.gencyigitcan.com/">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/favicon.svg">
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt">
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:site_name" content="Kanban">
+    <meta property="og:url" content="https://kanban.gencyigitcan.com/">
+    <meta property="og:title" content="Kanban – Yapay Zeka Destekli Kurumsal Çevik Proje Yönetimi">
+    <meta property="og:description" content="Gerçek zamanlı Agents senkronizasyonu, otonom sprint devri, Resend bildirimleri ve canlı etkileşimli demo ile modern mühendislik ekipleri için çevik yönetim.">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Kanban – Yapay Zeka Destekli Kurumsal Çevik Proje Yönetimi">
+    <meta name="twitter:description" content="Canlı etkileşimli demo, otonom sprint yaşam döngüsü ve AI Copilot ile yüksek performanslı çevik proje yönetimi.">
+
+    <!-- Structured Data (SEO & AI Search / AEO) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          "name": "Kanban",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "url": "https://kanban.gencyigitcan.com/",
+          "description": "Cloudflare Agents SDK, Durable Objects ve D1 üzerinde çalışan gerçek zamanlı, AI Copilot destekli kurumsal çevik proje yönetim platformu.",
+          "featureList": [
+            "Canlı Etkileşimli Kanban Panosu",
+            "Otonom Sprint Tamamlama ve Sonraki Sprint Devri",
+            "AI Agile Copilot ve Sprint Risk Analizi",
+            "Resend Tabanlı Otomatik E-posta Bildirimleri",
+            "Multi-Tenant Zero-Trust Veri İzolasyonu"
+          ],
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "TRY"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Kanban platformunu kayıt olmadan deneyebilir miyim?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Evet. Ana sayfada gömülü canlı demo panosundan veya /demo adresinden kayıt gerektirmeden sürükle-bırak ve görev oluşturma işlemlerini gerçek zamanlı deneyimleyebilirsiniz."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Sprint süresi dolduğunda ne olur?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Otonom Sprint Yaşam Döngüsü Ajanı süresi dolan aktif sprinti otomatik kapatır, tamamlanmayan işleri sıradaki sprinte aktarır ve yeni sprinti otomatik başlatır."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+
     <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
@@ -135,125 +207,44 @@
                     <span class="dot dot-yellow"></span>
                     <span class="dot dot-green"></span>
                 </div>
-                <div class="window-title">kanban-os / production-workspace / active-sprint</div>
+                <div class="window-title" id="liveStageTitle">kanban-os / nova-demo / canlı-etkileşimli-pano</div>
                 <div class="window-pills">
-                    <span class="pill-sm">⚡ 60 FPS</span>
-                    <span class="pill-sm">● Senkronize</span>
+                    <span class="pill-sm" id="liveAgentBadge">● Canlı Demo DB</span>
+                    <a href="/demo" class="pill-sm" style="text-decoration:none;color:#a5b4fc;">Tam Ekran ↗</a>
                 </div>
             </div>
 
             <div class="stage-viewport">
                 
-                <!-- 1. KANBAN VIEW -->
+                <!-- 1. LIVE INTERACTIVE KANBAN VIEW -->
                 <div class="stage-view active" id="view-kanban">
-                    <div class="mock-board-grid">
-                        <!-- Yapılacak -->
-                        <div class="mock-col">
-                            <div class="mock-col-header">
-                                <span class="mock-col-title">📋 Yapılacak</span>
-                                <span class="mock-count-badge">3</span>
-                            </div>
-                            <div class="mock-card">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-101</span>
-                                    <span class="mock-pri-high">🔴 Yüksek</span>
-                                </div>
-                                <div class="mock-card-title">OAuth 2.0 &amp; Kurumsal SSO Entegrasyonu</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #4f46e5;">AY</div>
-                                        <span class="mock-user-name">Ali Yılmaz</span>
-                                    </div>
-                                    <span class="mock-sp-badge">8 SP</span>
-                                </div>
-                            </div>
-                            <div class="mock-card">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-104</span>
-                                    <span class="mock-pri-med">🟠 Orta</span>
-                                </div>
-                                <div class="mock-card-title">Grafiksel Efor Dağılımı Isı Haritası</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #0ea5e9;">ZK</div>
-                                        <span class="mock-user-name">Zeynep Kaya</span>
-                                    </div>
-                                    <span class="mock-sp-badge">5 SP</span>
-                                </div>
-                            </div>
+                    <div id="liveDemoToolbar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;padding:10px 14px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.16);border-radius:10px;">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span id="liveDemoSprintBadge" style="font-size:12px;font-weight:600;color:#38bdf8;background:rgba(56,189,248,0.12);padding:4px 10px;border-radius:999px;">⚡ Sprint Yükleniyor...</span>
+                            <select id="liveDemoPersonaFilter" style="background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.25);border-radius:7px;padding:5px 10px;font-size:12px;">
+                                <option value="">👥 Tüm Ekip (Admin Görünümü)</option>
+                                <option value="Ali Yılmaz">🧑‍💼 Ali Yılmaz (PM)</option>
+                                <option value="Zeynep Kaya">👩‍💻 Zeynep Kaya (Frontend)</option>
+                                <option value="Mehmet Demir">⚙️ Mehmet Demir (Backend)</option>
+                                <option value="Selin Aydın">🧪 Selin Aydın (QA)</option>
+                            </select>
                         </div>
-
-                        <!-- Yapılıyor -->
-                        <div class="mock-col">
-                            <div class="mock-col-header">
-                                <span class="mock-col-title" style="color:#38bdf8;">⚡ Yapılıyor (WIP: 2/3)</span>
-                                <span class="mock-count-badge" style="background:rgba(14,165,233,0.2); color:#38bdf8;">2</span>
-                            </div>
-                            <div class="mock-card" style="border-color: rgba(14,165,233,0.4);">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-102</span>
-                                    <span class="mock-pri-high">🔴 Yüksek</span>
-                                </div>
-                                <div class="mock-card-title">Redis Cache &amp; Bellek İçi Oturum Katmanı</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #10b981;">MD</div>
-                                        <span class="mock-user-name">Mehmet Demir</span>
-                                    </div>
-                                    <span class="mock-sp-badge">13 SP</span>
-                                </div>
-                            </div>
-                            <div class="mock-card">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-105</span>
-                                    <span class="mock-pri-med">🟠 Orta</span>
-                                </div>
-                                <div class="mock-card-title">Zero-Downtime PostgreSQL Veritabanı Taşıma</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #8b5cf6;">CÖ</div>
-                                        <span class="mock-user-name">Caner Öztürk</span>
-                                    </div>
-                                    <span class="mock-sp-badge">8 SP</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Tamamlandı -->
-                        <div class="mock-col">
-                            <div class="mock-col-header">
-                                <span class="mock-col-title" style="color:#34d399;">✅ Tamamlandı</span>
-                                <span class="mock-count-badge" style="background:rgba(16,185,129,0.2); color:#34d399;">4</span>
-                            </div>
-                            <div class="mock-card" style="opacity: 0.9;">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-98</span>
-                                    <span class="mock-pri-med">🟢 Düşük</span>
-                                </div>
-                                <div class="mock-card-title">OWASP Top 10 Kriptografik Zırh &amp; PBKDF2</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #ec4899;">TA</div>
-                                        <span class="mock-user-name">Tolga Arslan</span>
-                                    </div>
-                                    <span class="mock-sp-badge">5 SP</span>
-                                </div>
-                            </div>
-                            <div class="mock-card" style="opacity: 0.9;">
-                                <div class="mock-card-top">
-                                    <span class="mock-key">TK-99</span>
-                                    <span class="mock-pri-high">🔴 Yüksek</span>
-                                </div>
-                                <div class="mock-card-title">Adli Aktivite &amp; Efor Kayıt Motoru</div>
-                                <div class="mock-card-footer">
-                                    <div class="mock-assignee">
-                                        <div class="mock-avatar" style="background: #4f46e5;">AY</div>
-                                        <span class="mock-user-name">Ali Yılmaz</span>
-                                    </div>
-                                    <span class="mock-sp-badge">8 SP</span>
-                                </div>
-                            </div>
-                        </div>
+                        <form id="liveDemoQuickAddForm" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <input id="liveDemoQuickTitle" type="text" placeholder="Canlı demo kartı ekle..." maxlength="120" required style="background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:6px 11px;font-size:12px;min-width:200px;">
+                            <select id="liveDemoQuickPriority" style="background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.25);border-radius:7px;padding:6px 8px;font-size:12px;">
+                                <option value="high">🔴 Yüksek</option>
+                                <option value="medium" selected>🟠 Orta</option>
+                                <option value="low">🟢 Düşük</option>
+                            </select>
+                            <button type="submit" style="background:#4f46e5;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">+ Ekle</button>
+                        </form>
+                    </div>
+                    <div class="mock-board-grid" id="liveDemoBoardGrid">
+                        <div class="mock-col"><div class="mock-col-header"><span class="mock-col-title">Yükleniyor...</span></div></div>
+                    </div>
+                    <div id="liveDemoHint" style="margin-top:10px;font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;">
+                        <span>💡 İpucu: Kartları sürükleyip kolonlar arasında bırakabilir veya yukarıdan yeni gerçek demo kartı oluşturabilirsiniz.</span>
+                        <span id="liveDemoStatusText"></span>
                     </div>
                 </div>
 

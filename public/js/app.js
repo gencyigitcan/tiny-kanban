@@ -89,8 +89,9 @@ async function boot() {
         hideAuthScreen();
         renderAll();
         
-        // Initialize background sync poll
+        // Initialize background sync poll + real-time Cloudflare Agent WebSocket
         setupBackgroundSync();
+        setupAgentWebSocket();
     } catch (err) {
         console.error('Boot error:', err);
         if (err.message?.includes('yetkisiz') || err.message === 'Unauthorized' || err.message?.includes('Oturum')) {
@@ -1590,6 +1591,76 @@ function setupBackgroundSync() {
         }
     }, 5000);
 }
+
+let agentWs = null;
+function setupAgentWebSocket() {
+    try {
+        const token = localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token') || '';
+        const urlParams = new URLSearchParams(window.location.search);
+        const isDemo = urlParams.get('mode') === 'demo' || token.startsWith('demo:');
+        let tenantId = isDemo ? 'demo' : (currentUser?.activeWorkspaceId || currentUser?.tenantId || 'personal');
+        if (!isDemo && token.includes(':')) {
+            tenantId = token.split(':')[0] || tenantId;
+        }
+        if (agentWs) {
+            try { agentWs.close(); } catch {}
+        }
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        agentWs = new WebSocket(`${wsProto}//${window.location.host}/agents/workspace-agent/${encodeURIComponent(tenantId)}`);
+        const dot = document.getElementById('agentLiveDot');
+        agentWs.addEventListener('open', () => {
+            if (dot) dot.style.background = '#10b981';
+        });
+        agentWs.addEventListener('close', () => {
+            if (dot) dot.style.background = '#94a3b8';
+        });
+        agentWs.addEventListener('message', async (evt) => {
+            try {
+                const msg = JSON.parse(evt.data);
+                if (msg.type === 'board_updated') {
+                    const [newCards, newSprints, newNotifications] = await Promise.all([
+                        API.getCards(),
+                        API.getSprints(),
+                        API.getNotifications()
+                    ]);
+                    cards = newCards;
+                    window.cards = cards;
+                    sprints = newSprints;
+                    window.sprints = sprints;
+                    notifications = newNotifications;
+                    populateSprintFilter();
+                    renderNotifications();
+                    renderAll();
+                }
+            } catch {}
+        });
+    } catch {}
+}
+
+window.showAISprintRisk = async function() {
+    try {
+        const [risk, emailStatus] = await Promise.all([
+            API.getSprintRisk(),
+            API.getEmailStatus().catch(() => ({ configured: false }))
+        ]);
+        if (!risk || !risk.available) {
+            showToast('Analiz edilecek aktif sprint bulunamadı.', 'info');
+            return;
+        }
+        const riskIcon = risk.riskLevel === 'high' ? '🔴 Yüksek Risk' : risk.riskLevel === 'medium' ? '🟠 Orta Risk' : '🟢 Düşük Risk';
+        const mailInfo = emailStatus.configured ? '📧 Resend E-posta: Aktif' : '📧 Resend E-posta: API Anahtarı Bekleniyor';
+        const recs = (risk.recommendations || []).map(r => `• ${r}`).join('\n');
+        alert(
+            `✨ AI Sprint Copilot — ${risk.sprintName}\n\n` +
+            `Durum: ${riskIcon} (Skor: ${risk.riskScore}/100)\n` +
+            `Tamamlanma: %${risk.completionPct} | Kalan Gün: ${risk.daysRemaining ?? '-'}\n` +
+            `Engelli: ${risk.blockedCount} | Atanmamış: ${risk.unassignedCount} | Geciken: ${risk.overdueCount}\n\n` +
+            `Öneriler:\n${recs}\n\n${mailInfo}`
+        );
+    } catch (err) {
+        showToast('AI Copilot analizi alınamadı: ' + (err.message || ''), 'error');
+    }
+};
 
 // ── Multi-Environment Mode Selector (Live vs Demo) ───────
 safeAddListener('btnModeLive', 'click', () => {

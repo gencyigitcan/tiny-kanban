@@ -445,5 +445,41 @@ const API = {
     },
     async deleteTemplate(id) {
         return await request(`/api/templates/${id}`, { method: 'DELETE' });
+    },
+
+    // ── AI Copilot, Sprint Lifecycle & Email Diagnostics ─────
+    async estimateCardWithAI(payload) {
+        return await request('/api/ai/estimate-card', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+    async getSprintRisk(sprintId) {
+        const qs = sprintId ? `?sprintId=${encodeURIComponent(sprintId)}` : '';
+        return await request(`/api/ai/sprint-risk${qs}`);
+    },
+    async getSprintSettings() {
+        return await request('/api/sprints/settings');
+    },
+    async updateSprintSettings(payload) {
+        return await request('/api/sprints/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+    async triggerSprintRolloverCheck() {
+        return await request('/api/ai/rollover-check', { method: 'POST' });
+    },
+    async getEmailStatus() {
+        return await request('/api/ai/email-status');
+    },
+    async sendTestEmail(to) {
+        return await request('/api/ai/test-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to })
+        });
     }
 };
