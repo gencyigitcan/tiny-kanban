@@ -38,6 +38,7 @@ import { automationsRouter } from './routes/automations.js';
 import { templatesRouter } from './routes/templates.js';
 import { aiRouter } from './routes/ai.js';
 import { portalRouter } from './routes/portal.js';
+import { viewsRouter } from './routes/views.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
 import { processExpiredSprintsForDb } from './services/sprint_lifecycle.js';
@@ -150,7 +151,8 @@ if (isNode) {
 }
 
 // ── Request parsing & logging ─────────────────────────────
-app.use(express.json({ limit: '2mb' }));
+app.use('/api/cards/:id/attachments', express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '128kb' }));
 if (isNode) {
     app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
@@ -190,6 +192,7 @@ app.use('/api/templates', requireAuth, templatesRouter);
 app.use('/api/epics', requireAuth, epicRouter);
 app.use('/api/sprints', requireAuth, sprintRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
+app.use('/api/views', requireAuth, viewsRouter);
 app.use('/api/ai', requireAuth, aiRouter);
 app.use('/api/portal', portalRouter);
 

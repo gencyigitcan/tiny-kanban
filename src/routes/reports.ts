@@ -330,3 +330,152 @@ reportsRouter.get('/workload', (req, res) => {
         suggestions
     });
 });
+
+function csvSafeCell(val: unknown): string {
+    let s = String(val ?? '').replace(/\r?\n/g, ' ');
+    // Prevent CSV Formula Injection (=, +, -, @)
+    if (/^[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+}
+
+function escHtmlReport(val: unknown): string {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+/**
+ * GET /api/reports/export/csv
+ * Exports cards & effort summary as UTF-8 BOM CSV (Excel compatible).
+ */
+reportsRouter.get('/export/csv', (req, res) => {
+    const db = readDb(req);
+    const sprintId = req.query.sprintId ? String(req.query.sprintId) : '';
+    const colMap = new Map((db.columns || []).map(c => [c.id, c.name]));
+    const sprintMap = new Map((db.sprints || []).map(s => [s.id, s.name]));
+    const epicMap = new Map((db.epics || []).map(e => [e.id, e.name]));
+
+    const cards = sprintId
+        ? db.cards.filter(c => c.sprintId === sprintId)
+        : db.cards;
+
+    const header = [
+        'Anahtar', 'Başlık', 'Tür', 'Durum', 'Öncelik',
+        'Atanan', 'Talep Sahibi', 'Sprint', 'Epic',
+        'Story Points', 'Tahmini Efor (sa)', 'Harcanan Efor (sa)',
+        'Başlangıç', 'Bitiş'
+    ].map(csvSafeCell).join(';');
+
+    const rows = cards.map(c => [
+        c.key,
+        c.title,
+        c.issueType || 'task',
+        colMap.get(c.col) || c.col,
+        c.priority,
+        c.assignee || 'Atanmamış',
+        c.reporterName || '-',
+        (c.sprintId && sprintMap.get(c.sprintId)) || '-',
+        (c.epicId && epicMap.get(c.epicId)) || '-',
+        c.storyPoints ?? 0,
+        c.estimatedEffort ?? 0,
+        c.spentEffort ?? 0,
+        c.startDate || '-',
+        c.dueDate || '-'
+    ].map(csvSafeCell).join(';'));
+
+    const csv = '\uFEFF' + [header, ...rows].join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="kanban-rapor-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(csv);
+});
+
+/**
+ * GET /api/reports/export/sprint/:id
+ * Returns a clean, print-ready HTML Sprint & Effort Report (saveable as PDF).
+ */
+reportsRouter.get('/export/sprint/:id', (req, res) => {
+    const db = readDb(req);
+    const sprint = req.params.id === 'active'
+        ? (db.sprints.find(s => s.active) || db.sprints[0])
+        : db.sprints.find(s => s.id === req.params.id);
+
+    if (!sprint) {
+        return res.status(404).send('Sprint bulunamadı');
+    }
+
+    const report = sprint.report || buildSprintReport(sprint, db.cards, db.columns);
+    const memberRows = report.memberMetrics.map(m => `
+        <tr>
+            <td>${escHtmlReport(m.name)}</td>
+            <td>${m.assignedCardsCount}</td>
+            <td>${m.completedCardsCount}</td>
+            <td>${m.completedSP} SP</td>
+            <td>${m.estimatedEffort} sa</td>
+            <td>${m.spentEffort} sa</td>
+        </tr>
+    `).join('');
+
+    const allCards = [...report.completedCards, ...report.incompleteCards];
+    const cardRows = allCards.map(c => `
+        <tr>
+            <td><strong>${escHtmlReport(c.key)}</strong></td>
+            <td>${escHtmlReport(c.title)}</td>
+            <td>${escHtmlReport(c.colName || c.col)}</td>
+            <td>${escHtmlReport(c.assignee || 'Atanmamış')}</td>
+            <td>${c.storyPoints ?? '-'}</td>
+            <td>${c.spentEffort ?? 0} / ${c.estimatedEffort ?? 0} sa</td>
+        </tr>
+    `).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>${escHtmlReport(report.sprintName)} — Sprint Raporu</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0f172a; margin: 32px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .meta { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; }
+  .kpi .v { font-size: 20px; font-weight: 700; }
+  .kpi .l { font-size: 12px; color: #64748b; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+  th { background: #f1f5f9; }
+  @media print { .no-print { display: none; } body { margin: 12px; } }
+</style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div>
+      <h1>📊 ${escHtmlReport(report.sprintName)} — Çevik Sprint &amp; Efor Raporu</h1>
+      <div class="meta">Tarih: ${escHtmlReport(report.startDate || '-')} → ${escHtmlReport(report.endDate || '-')} · Oluşturulma: ${new Date().toLocaleString('tr-TR')}</div>
+    </div>
+    <button class="no-print" onclick="window.print()" style="padding:8px 16px;background:#4f46e5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">🖨️ PDF Olarak Yazdır</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v">${report.completedCardsCount} / ${report.totalCards}</div><div class="l">Tamamlanan Bilet</div></div>
+    <div class="kpi"><div class="v">${report.completedSP} / ${report.committedSP} SP</div><div class="l">Velocity (%${report.velocityPct})</div></div>
+    <div class="kpi"><div class="v">${report.totalEstimatedEffort} sa</div><div class="l">Tahmini Efor</div></div>
+    <div class="kpi"><div class="v">${report.totalSpentEffort} sa</div><div class="l">Harcanan Efor</div></div>
+  </div>
+  <h2>👥 Ekip Performans &amp; Efor Özeti</h2>
+  <table>
+    <thead><tr><th>Üye</th><th>Atanan</th><th>Biten</th><th>Tamamlanan SP</th><th>Tahmini</th><th>Harcanan</th></tr></thead>
+    <tbody>${memberRows || '<tr><td colspan="6">Kayıt yok</td></tr>'}</tbody>
+  </table>
+  <h2>📋 Bilet Dökümü</h2>
+  <table>
+    <thead><tr><th>Anahtar</th><th>Başlık</th><th>Durum</th><th>Sorumlu</th><th>SP</th><th>Efor (Harcanan/Tahmini)</th></tr></thead>
+    <tbody>${cardRows || '<tr><td colspan="6">Bilet yok</td></tr>'}</tbody>
+  </table>
+</body>
+</html>`;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+});

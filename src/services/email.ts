@@ -88,6 +88,10 @@ export async function sendEmailViaResend(params: {
     subject: string;
     html: string;
 }): Promise<EmailResult> {
+    const store = dbContext.getStore();
+    if (store?.envName === 'test' || (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test')) {
+        return { sent: false, reason: 'skipped_in_test_env' };
+    }
     const apiKey = getEnvVar('RESEND_API_KEY');
     if (!apiKey) {
         return { sent: false, reason: 'RESEND_API_KEY not configured' };
@@ -139,6 +143,15 @@ export function dispatchBackgroundEmail(task: () => Promise<EmailResult>): void 
     }
 }
 
+function isEmailAllowedForRecipient(db: DbSchema, email: string, eventKey: 'onCardCreate' | 'onCardMove' | 'onCardAssign' | 'onComment' | 'onSprintComplete'): boolean {
+    const lower = email.trim().toLowerCase();
+    const user = (db.users || []).find(
+        u => u.email?.toLowerCase() === lower || u.username?.toLowerCase() === lower
+    );
+    if (!user || !user.emailPreferences) return true;
+    return user.emailPreferences[eventKey] !== false;
+}
+
 function findUserEmail(db: DbSchema, nameOrUsername?: string | null): string | undefined {
     if (!nameOrUsername) return undefined;
     const needle = nameOrUsername.trim().toLowerCase();
@@ -170,13 +183,17 @@ export async function sendCardCreatedEmail(params: {
 
     const recipients = new Set<string>();
     if (params.card.reporterEmail && params.card.reporterEmail.includes('@')) {
-        recipients.add(params.card.reporterEmail);
+        if (isEmailAllowedForRecipient(params.db, params.card.reporterEmail, 'onCardCreate')) {
+            recipients.add(params.card.reporterEmail);
+        }
     }
     if (params.creatorEmail && params.creatorEmail.includes('@')) {
-        recipients.add(params.creatorEmail);
+        if (isEmailAllowedForRecipient(params.db, params.creatorEmail, 'onCardCreate')) {
+            recipients.add(params.creatorEmail);
+        }
     }
     const assigneeEmail = findUserEmail(params.db, params.card.assignee);
-    if (assigneeEmail) {
+    if (assigneeEmail && isEmailAllowedForRecipient(params.db, assigneeEmail, 'onCardCreate')) {
         recipients.add(assigneeEmail);
     }
 
@@ -270,6 +287,7 @@ export async function sendSprintRolloverEmail(params: {
     }
 
     const recipients = (params.db.users || [])
+        .filter(u => u.emailPreferences?.onSprintComplete !== false)
         .map(u => u.email || (u.username?.includes('@') ? u.username : ''))
         .filter(e => e && e.includes('@'));
 
