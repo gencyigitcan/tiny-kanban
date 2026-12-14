@@ -2,3 +2,4 @@
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxx
 RESEND_FROM_EMAIL=Kanban <onboarding@resend.dev>
 APP_URL=http://localhost:3000
+JWT_SECRET=replace-with-64-char-random-hex-secret

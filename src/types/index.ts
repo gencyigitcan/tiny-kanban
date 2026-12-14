@@ -247,6 +247,7 @@ export interface User {
 
 export interface Session {
     token: string;
+    jti?: string;
     userId: string;
     expiresAt: number;
     tenantId?: string;
@@ -344,6 +345,23 @@ export interface WorkspaceSettings {
     emailPreferences?: EmailPreferences;
 }
 
+export interface SavedView {
+    id: string;
+    name: string;
+    ownerId: string;
+    shared?: boolean;
+    filters: {
+        search?: string;
+        priority?: string;
+        epicId?: string;
+        sprintId?: string;
+        assignee?: string;
+        issueType?: string;
+        onlyMine?: boolean;
+    };
+    createdAt: number;
+}
+
 export interface DbSchema {
     cards: Card[];
     epics: Epic[];
@@ -359,6 +377,7 @@ export interface DbSchema {
     customFields?: CustomFieldDefinition[];
     automations?: AutomationRule[];
     templates?: CardTemplate[];
+    savedViews?: SavedView[];
     settings?: WorkspaceSettings;
 }
 

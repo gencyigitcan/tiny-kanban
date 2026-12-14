@@ -19,6 +19,14 @@ import { validate } from '../middleware/validate.js';
 import { AppError, asyncHandler } from '../middleware/error.js';
 import { requireAuth } from '../middleware/auth.js';
 import { registerSchema, loginSchema, requestDemoSchema } from '../lib/schemas.js';
+import {
+    signJwt,
+    verifyJwt,
+    parseCookies,
+    SESSION_COOKIE_NAME,
+    buildSessionCookie,
+    clearSessionCookie
+} from '../services/jwt.js';
 import type { User, Session } from '../types/index.js';
 
 export const DEMO_USERNAMES = new Set([
@@ -48,6 +56,40 @@ const PASTEL_COLORS = [
     '#14b8a6', // Teal
     '#06b6d4'  // Cyan
 ];
+
+function isHttpsRequest(req: any): boolean {
+    const proto = String(req.headers?.['x-forwarded-proto'] || '').toLowerCase();
+    return Boolean(req.secure || proto === 'https');
+}
+
+function createSignedSession(user: User, tenantId: string, ttlMs: number = 7 * 24 * 60 * 60 * 1000): {
+    token: string;
+    jwt: string;
+    session: Session;
+} {
+    const randomBytes = crypto.randomBytes(32).toString('hex');
+    const token = `${tenantId}:${randomBytes}`;
+    const { jwt, jti, expiresAt } = signJwt(
+        {
+            sub: user.id,
+            username: user.username,
+            role: user.role || 'user',
+            tid: tenantId
+        },
+        Math.floor(ttlMs / 1000)
+    );
+    return {
+        token,
+        jwt,
+        session: {
+            token,
+            jti,
+            userId: user.id,
+            tenantId,
+            expiresAt
+        }
+    };
+}
 
 /** POST /api/auth/register */
 authRouter.post('/register', validate(registerSchema), asyncHandler(async (req, res) => {
@@ -149,17 +191,11 @@ authRouter.post('/register', validate(registerSchema), asyncHandler(async (req, 
         }
         await saveTenantIndex(index, env);
 
-        // Create session token scoped to this workspace
-        const randomBytes = crypto.randomBytes(32).toString('hex');
-        const token = `${tenantId}:${randomBytes}`;
-        const newSession: Session = {
-            token,
-            userId: newUser.id,
-            tenantId,
-            expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
-        };
+        // Create session token + signed JWT scoped to this workspace
+        const { token, jwt, session: newSession } = createSignedSession(newUser, tenantId);
         db.sessions.push(newSession);
         writeDbSync(db, { tenantId, environment: env });
+        res.setHeader('Set-Cookie', buildSessionCookie(jwt, isHttpsRequest(req)));
 
         logActivity({
             userId: newUser.id,
@@ -182,6 +218,7 @@ authRouter.post('/register', validate(registerSchema), asyncHandler(async (req, 
 
         res.status(201).json({
             token,
+            jwt,
             user: {
                 id: newUser.id,
                 username: newUser.username,
@@ -408,17 +445,11 @@ authRouter.post('/login', validate(loginSchema), asyncHandler(async (req, res) =
         }
     }
 
-    // Create session token prefixed with active workspace ID
-    const randomToken = crypto.randomBytes(32).toString('hex');
-    const token = `${activeTenantId}:${randomToken}`;
-    const newSession: Session = {
-        token,
-        userId: user.id,
-        tenantId: activeTenantId,
-        expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
-    };
+    // Create session token + signed JWT prefixed with active workspace ID
+    const { token, jwt, session: newSession } = createSignedSession(user, activeTenantId);
     db.sessions.push(newSession);
     writeDbSync(db, { tenantId: activeTenantId, environment: env });
+    res.setHeader('Set-Cookie', buildSessionCookie(jwt, isHttpsRequest(req)));
 
     logActivity({
         userId: user.id,
@@ -435,6 +466,7 @@ authRouter.post('/login', validate(loginSchema), asyncHandler(async (req, res) =
 
     res.json({
         token,
+        jwt,
         user: {
             id: user.id,
             username: user.username,
@@ -610,17 +642,11 @@ authRouter.post('/switch-workspace', requireAuth, asyncHandler(async (req, res) 
         targetUser.status = 'approved';
     }
 
-    // Generate new token for the target workspace
-    const randomToken = crypto.randomBytes(32).toString('hex');
-    const newToken = `${workspaceId}:${randomToken}`;
-    const newSession: Session = {
-        token: newToken,
-        userId: req.user!.id,
-        tenantId: workspaceId,
-        expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
-    };
+    // Generate new token + JWT for the target workspace
+    const { token: newToken, jwt, session: newSession } = createSignedSession(req.user!, workspaceId);
     targetDb.sessions.push(newSession);
     writeDbSync(targetDb, { tenantId: workspaceId, environment: env });
+    res.setHeader('Set-Cookie', buildSessionCookie(jwt, isHttpsRequest(req)));
 
     // Ensure index.userToTenants maintains this workspace mapping for the user
     let indexDirty = false;
@@ -663,19 +689,47 @@ authRouter.post('/switch-workspace', requireAuth, asyncHandler(async (req, res) 
     res.json({
         ok: true,
         token: newToken,
+        jwt,
         activeWorkspaceId: workspaceId
     });
+}));
+
+/** POST /api/auth/refresh — Rotate JWT & session JTI */
+authRouter.post('/refresh', requireAuth, asyncHandler(async (req, res) => {
+    const env = req.environment || getEnvironment(req);
+    const tenantId = req.tenantId || 'personal';
+    const db = readDb({ tenantId, environment: env });
+
+    // Revoke old session if present
+    db.sessions = (db.sessions || []).filter(s =>
+        s.token !== req.authToken && (!req.sessionJti || s.jti !== req.sessionJti)
+    );
+
+    const { token, jwt, session: newSession } = createSignedSession(req.user!, tenantId);
+    db.sessions.push(newSession);
+    writeDbSync(db, { tenantId, environment: env });
+
+    if (tenantId !== 'demo') {
+        res.setHeader('Set-Cookie', buildSessionCookie(jwt, isHttpsRequest(req)));
+    }
+
+    res.json({ ok: true, token, jwt, expiresAt: newSession.expiresAt });
 }));
 
 /** POST /api/auth/logout */
 authRouter.post('/logout', (req, res) => {
     const authHeader = req.headers.authorization;
+    const cookies = parseCookies(req.headers.cookie);
+    const rawToken = (authHeader && authHeader.startsWith('Bearer '))
+        ? authHeader.split(' ')[1]
+        : cookies[SESSION_COOKIE_NAME];
     const env = req.environment || getEnvironment(req);
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.split(' ')[1];
-        const tenantId = token.includes(':') ? token.split(':')[0] : 'personal';
+
+    if (rawToken) {
+        const claims = rawToken.split('.').length === 3 ? verifyJwt(rawToken) : null;
+        const tenantId = claims?.tid || (rawToken.includes(':') ? rawToken.split(':')[0] : 'personal');
         const db = readDb({ tenantId, environment: env });
-        const session = db.sessions.find(s => s.token === token);
+        const session = db.sessions.find(s => s.token === rawToken || (claims?.jti && s.jti === claims.jti));
         if (session) {
             const user = db.users.find(u => u.id === session.userId);
             if (user) {
@@ -692,10 +746,11 @@ authRouter.post('/logout', (req, res) => {
                     environment: env
                 }, req);
             }
-            db.sessions = db.sessions.filter(s => s.token !== token);
+            db.sessions = db.sessions.filter(s => s.token !== rawToken && (!claims?.jti || s.jti !== claims.jti));
             writeDbSync(db, { tenantId, environment: env });
         }
     }
+    res.setHeader('Set-Cookie', clearSessionCookie(isHttpsRequest(req)));
     res.json({ ok: true });
 });
 
@@ -752,6 +807,55 @@ authRouter.get('/me', requireAuth, asyncHandler(async (req, res) => {
         environment: env
     });
 }));
+
+/** GET /api/auth/preferences */
+authRouter.get('/preferences', requireAuth, (req, res) => {
+    const db = readDb(req);
+    const user = db.users.find(u => u.id === req.user!.id) || req.user!;
+    res.json({
+        weeklyCapacityHours: user.weeklyCapacityHours || 40,
+        emailPreferences: {
+            onCardCreate: user.emailPreferences?.onCardCreate !== false,
+            onCardMove: user.emailPreferences?.onCardMove !== false,
+            onCardAssign: user.emailPreferences?.onCardAssign !== false,
+            onComment: user.emailPreferences?.onComment !== false,
+            onSubtaskOrWorklog: user.emailPreferences?.onSubtaskOrWorklog === true,
+            onSprintComplete: user.emailPreferences?.onSprintComplete !== false,
+            onWeeklyDigest: user.emailPreferences?.onWeeklyDigest !== false
+        }
+    });
+});
+
+/** PUT /api/auth/preferences */
+authRouter.put('/preferences', requireAuth, (req, res) => {
+    const db = readDb(req);
+    const user = db.users.find(u => u.id === req.user!.id);
+    if (!user) throw new AppError('Kullanıcı bulunamadı', 404);
+
+    if (typeof req.body.weeklyCapacityHours === 'number' && req.body.weeklyCapacityHours >= 1 && req.body.weeklyCapacityHours <= 100) {
+        user.weeklyCapacityHours = Math.round(req.body.weeklyCapacityHours);
+    }
+
+    if (req.body.emailPreferences && typeof req.body.emailPreferences === 'object') {
+        const ep = req.body.emailPreferences;
+        user.emailPreferences = {
+            onCardCreate: typeof ep.onCardCreate === 'boolean' ? ep.onCardCreate : (user.emailPreferences?.onCardCreate !== false),
+            onCardMove: typeof ep.onCardMove === 'boolean' ? ep.onCardMove : (user.emailPreferences?.onCardMove !== false),
+            onCardAssign: typeof ep.onCardAssign === 'boolean' ? ep.onCardAssign : (user.emailPreferences?.onCardAssign !== false),
+            onComment: typeof ep.onComment === 'boolean' ? ep.onComment : (user.emailPreferences?.onComment !== false),
+            onSubtaskOrWorklog: typeof ep.onSubtaskOrWorklog === 'boolean' ? ep.onSubtaskOrWorklog : (user.emailPreferences?.onSubtaskOrWorklog === true),
+            onSprintComplete: typeof ep.onSprintComplete === 'boolean' ? ep.onSprintComplete : (user.emailPreferences?.onSprintComplete !== false),
+            onWeeklyDigest: typeof ep.onWeeklyDigest === 'boolean' ? ep.onWeeklyDigest : (user.emailPreferences?.onWeeklyDigest !== false)
+        };
+    }
+
+    writeDbSync(db, req);
+    res.json({
+        ok: true,
+        weeklyCapacityHours: user.weeklyCapacityHours || 40,
+        emailPreferences: user.emailPreferences
+    });
+});
 
 /** GET /api/users/list */
 authRouter.get('/list', requireAuth, (req, res) => {

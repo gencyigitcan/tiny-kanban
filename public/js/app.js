@@ -39,8 +39,15 @@ async function boot() {
                 return;
             }
         } else {
-            showAuthScreen();
-            return;
+            // Check if browser holds a valid HttpOnly kanban_session JWT cookie
+            try {
+                currentUser = await API.getMe();
+                window.currentUser = currentUser;
+                updateUserHeader();
+            } catch {
+                showAuthScreen();
+                return;
+            }
         }
     }
 
