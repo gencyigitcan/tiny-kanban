@@ -390,6 +390,13 @@ function openCardDetail(id, defaultCol) {
     document.getElementById('cardSpentEffort').value = card?.spentEffort ?? '';
     document.getElementById('cardStart').value = card?.startDate || '';
     document.getElementById('cardDue').value = card?.dueDate || '';
+    const repNameEl = document.getElementById('cardReporterName');
+    const repEmailEl = document.getElementById('cardReporterEmail');
+    if (repNameEl) repNameEl.value = card?.reporterName || currentUser?.name || '';
+    if (repEmailEl) repEmailEl.value = card?.reporterEmail || currentUser?.email || (currentUser?.username?.includes('@') ? currentUser.username : '');
+    if (typeof window.renderCardAttachments === 'function') {
+        window.renderCardAttachments(card);
+    }
 
     // SLA Target & Countdown Preview
     const slaTargetSel = document.getElementById('cardSlaTarget');
@@ -1072,6 +1079,8 @@ safeAddListener('cardSaveBtn', 'click', async () => {
         comments: _editComments,
         worklogs: _editWorklogs,
         customFields: customFieldsPayload,
+        reporterName: document.getElementById('cardReporterName')?.value.trim() || undefined,
+        reporterEmail: document.getElementById('cardReporterEmail')?.value.trim() || undefined,
         slaTargetHours: document.getElementById('cardSlaTarget')?.value !== '' ? Number(document.getElementById('cardSlaTarget').value) : null,
         recurrence: document.getElementById('cardIsRecurring')?.checked ? {
             interval: document.getElementById('cardRecurrenceInterval')?.value || 'weekly'

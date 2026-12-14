@@ -481,5 +481,23 @@ const API = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ to })
         });
+    },
+    async sendWeeklyDigest() {
+        return await request('/api/ai/weekly-digest', { method: 'POST' });
+    },
+    async getWorkload() {
+        return await request('/api/reports/workload');
+    },
+    async uploadAttachment(cardId, payload) {
+        return await request(`/api/cards/${encodeURIComponent(cardId)}/attachments`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+    async deleteAttachment(cardId, attId) {
+        return await request(`/api/cards/${encodeURIComponent(cardId)}/attachments/${encodeURIComponent(attId)}`, {
+            method: 'DELETE'
+        });
     }
 };

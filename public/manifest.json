@@ -1,0 +1,19 @@
+{
+  "name": "Kanban — Kurumsal Çevik Proje Yönetimi",
+  "short_name": "Kanban",
+  "description": "Gerçek zamanlı, AI Copilot destekli kurumsal çevik proje yönetimi ve sprint takip platformu.",
+  "start_url": "/board",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
