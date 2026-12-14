@@ -23,10 +23,12 @@ let syncIntervalId = null;
 async function boot() {
     const urlParams = new URLSearchParams(window.location.search);
     const requestedMode = urlParams.get('mode') || (urlParams.get('demo') === '1' ? 'demo' : null);
-    let token = localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token');
+    let token = requestedMode === 'demo'
+        ? sessionStorage.getItem('kanban_demo_token')
+        : (localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token'));
     
-    // If no token exists:
-    if (!token) {
+    // If no token exists (or demo mode requested without a demo token):
+    if (!token || (requestedMode === 'demo' && !token.startsWith('demo:'))) {
         if (requestedMode === 'demo') {
             try {
                 const res = await API.demoLogin('admin');

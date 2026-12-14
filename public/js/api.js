@@ -5,11 +5,16 @@
 // ============================================================
 
 const API_ROOT = '';
-const IS_DEMO = window.IS_DEMO_PAGE === true || window.location.pathname.includes('demo');
+const IS_DEMO = window.IS_DEMO_PAGE === true ||
+    window.location.pathname.includes('demo') ||
+    new URLSearchParams(window.location.search).get('mode') === 'demo' ||
+    new URLSearchParams(window.location.search).get('demo') === '1';
 
 // REST wrapper helper that sends requests directly to the server API
 async function request(url, options = {}) {
-    const token = localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token');
+    const token = IS_DEMO
+        ? sessionStorage.getItem('kanban_demo_token')
+        : (localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token'));
     options.headers = {
         ...(options.headers || {})
     };
@@ -381,8 +386,12 @@ const API = {
             body: JSON.stringify({ username })
         });
         if (res.token) {
-            localStorage.setItem('tiny_kanban_token', res.token);
-            localStorage.setItem('kanban_token', res.token);
+            if (IS_DEMO) {
+                sessionStorage.setItem('kanban_demo_token', res.token);
+            } else {
+                localStorage.setItem('tiny_kanban_token', res.token);
+                localStorage.setItem('kanban_token', res.token);
+            }
         }
         return res;
     },

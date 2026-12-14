@@ -730,15 +730,13 @@ authRouter.get('/me', requireAuth, asyncHandler(async (req, res) => {
     }
 
     if (req.tenantId === 'demo') {
-        if (!accessible.some(w => w.id === 'demo')) {
-            accessible = [{
-                id: 'demo',
-                name: 'Demo Panosu (Nova Takımı)',
-                type: 'team' as any,
-                ownerId: 'admin',
-                createdAt: Date.now()
-            }, ...accessible];
-        }
+        accessible = [{
+            id: 'demo',
+            name: 'Demo Panosu (Nova Takımı)',
+            type: 'team' as any,
+            ownerId: 'admin',
+            createdAt: Date.now()
+        }];
     }
 
     res.json({

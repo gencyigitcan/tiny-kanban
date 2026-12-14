@@ -30,8 +30,8 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
 
     const authHeader = req.headers.authorization;
 
-    // Public demo workspace access: automatically assign demo session without requiring login
-    if (isDemoReq && (!authHeader || !authHeader.startsWith('Bearer '))) {
+    // Public demo workspace access: automatically assign demo session if no token or non-demo token
+    if (isDemoReq && (!authHeader || !authHeader.startsWith('Bearer ') || !authHeader.split(' ')[1]?.startsWith('demo:'))) {
         const db = readDb({ tenantId: 'demo', environment: env });
         const demoUser = db.users[0] || {
             id: 'usr-1',

@@ -40,12 +40,8 @@ import { aiRouter } from './routes/ai.js';
 import { portalRouter } from './routes/portal.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
-import { routeAgentRequest } from 'agents';
-import { WorkspaceAgent } from './agents/workspace_agent.js';
 import { processExpiredSprintsForDb } from './services/sprint_lifecycle.js';
 import { processWeeklyDigestIfDue } from './services/weekly_digest.js';
-
-export { WorkspaceAgent };
 
 // ── Init & Environment Check ──────────────────────────────
 const isNode = typeof process !== 'undefined' && process.release?.name === 'node' && typeof globalThis.caches === 'undefined';
@@ -105,6 +101,9 @@ function isSensitivePathProbe(pathname: string): boolean {
         lower.startsWith('/.env') ||
         lower.startsWith('/.dev.vars') ||
         lower.startsWith('/.git') ||
+        lower === '/.assetsignore' ||
+        lower === '/_headers' ||
+        lower === '/_redirects' ||
         lower === '/_worker.js' ||
         lower === '/wrangler.toml' ||
         lower === '/package.json' ||
@@ -115,6 +114,13 @@ function isSensitivePathProbe(pathname: string): boolean {
 }
 
 // ── Security middleware ────────────────────────────────────
+app.use((req, res, next) => {
+    if (isSensitivePathProbe(req.path)) {
+        res.status(404).send('Not Found');
+        return;
+    }
+    next();
+});
 app.use(helmet({
     contentSecurityPolicy: false,
     xPoweredBy: false,
@@ -239,6 +245,7 @@ export default {
 
         // Route Cloudflare Agents SDK requests (/agents/:agent/:name)
         if (url.pathname.startsWith('/agents/')) {
+            const { routeAgentRequest } = await import('agents');
             const agentResponse = await routeAgentRequest(request, env, { cors: true });
             if (agentResponse) return agentResponse;
         }
