@@ -224,3 +224,109 @@ reportsRouter.get('/closed-sprints', (req, res) => {
 
     res.json({ closedSprints: summaries });
 });
+
+/**
+ * GET /api/reports/workload
+ * Team Capacity & Workload Balancing analytics for the active sprint (or all open work).
+ */
+reportsRouter.get('/workload', (req, res) => {
+    const db = readDb(req);
+    const activeSprint = db.sprints.find(s => s.active) || null;
+    const doneIds = new Set<string>(['done']);
+    for (const col of db.columns || []) {
+        if (col.isDone) doneIds.add(col.id);
+    }
+
+    const scopeCards = activeSprint
+        ? db.cards.filter(c => c.sprintId === activeSprint.id)
+        : db.cards;
+
+    const openCards = scopeCards.filter(c => !doneIds.has(c.col));
+    const membersMap = new Map<string, {
+        name: string;
+        username?: string;
+        avatarColor: string;
+        weeklyCapacityHours: number;
+        assignedOpenCards: number;
+        totalSP: number;
+        estimatedHours: number;
+        spentHours: number;
+        highPriorityCount: number;
+        sampleCardKeys: string[];
+    }>();
+
+    for (const u of db.users || []) {
+        membersMap.set(u.name.toLowerCase(), {
+            name: u.name,
+            username: u.username,
+            avatarColor: u.avatarColor || '#4f46e5',
+            weeklyCapacityHours: u.weeklyCapacityHours || 40,
+            assignedOpenCards: 0,
+            totalSP: 0,
+            estimatedHours: 0,
+            spentHours: 0,
+            highPriorityCount: 0,
+            sampleCardKeys: []
+        });
+    }
+
+    for (const c of openCards) {
+        const assigneeName = (c.assignee || 'Atanmamış').trim();
+        const key = assigneeName.toLowerCase();
+        if (!membersMap.has(key)) {
+            membersMap.set(key, {
+                name: assigneeName,
+                avatarColor: '#64748b',
+                weeklyCapacityHours: 40,
+                assignedOpenCards: 0,
+                totalSP: 0,
+                estimatedHours: 0,
+                spentHours: 0,
+                highPriorityCount: 0,
+                sampleCardKeys: []
+            });
+        }
+        const m = membersMap.get(key)!;
+        m.assignedOpenCards += 1;
+        m.totalSP += Number(c.storyPoints) || 0;
+        m.estimatedHours += Number(c.estimatedEffort) || ((Number(c.storyPoints) || 2) * 2.5);
+        m.spentHours += Number(c.spentEffort) || 0;
+        if (c.priority === 'high') m.highPriorityCount += 1;
+        if (c.key && m.sampleCardKeys.length < 5) m.sampleCardKeys.push(c.key);
+    }
+
+    const members = Array.from(membersMap.values()).map(m => {
+        const cap = Math.max(1, m.weeklyCapacityHours);
+        const utilizationPct = Math.round((m.estimatedHours / cap) * 100);
+        const status = utilizationPct > 100 ? 'overloaded' : utilizationPct >= 65 ? 'balanced' : 'available';
+        return {
+            ...m,
+            estimatedHours: Math.round(m.estimatedHours * 10) / 10,
+            spentHours: Math.round(m.spentHours * 10) / 10,
+            utilizationPct,
+            status
+        };
+    }).sort((a, b) => b.utilizationPct - a.utilizationPct);
+
+    const overloaded = members.filter(m => m.status === 'overloaded' && m.name !== 'Atanmamış');
+    const available = members.filter(m => m.status === 'available' && m.name !== 'Atanmamış');
+    const suggestions: string[] = [];
+    for (const ov of overloaded) {
+        const target = available[0];
+        if (target) {
+            suggestions.push(`${ov.name} (%${ov.utilizationPct} kapasite) aşırı yüklü. ${ov.sampleCardKeys[0] || 'Açık bir görev'} -> ${target.name} (%${target.utilizationPct}) üzerine dengelenebilir.`);
+        } else {
+            suggestions.push(`${ov.name} (%${ov.utilizationPct} kapasite) kapasite sınırını aşıyor; kapsam veya tarih gözden geçirilmeli.`);
+        }
+    }
+    if (suggestions.length === 0) {
+        suggestions.push('Ekip iş yükü dengeli görünüyor.');
+    }
+
+    res.json({
+        sprintName: activeSprint?.name || 'Tüm Açık İşler',
+        totalOpenCards: openCards.length,
+        members,
+        suggestions
+    });
+});

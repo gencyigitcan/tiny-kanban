@@ -302,3 +302,57 @@ export async function sendSprintRolloverEmail(params: {
         html: wrapEmailLayout(params.closedSprint.name, modeLabel.toUpperCase(), bodyHtml, boardUrl, 'Sprint Raporunu Gör')
     });
 }
+
+export async function sendWeeklyDigestEmail(params: {
+    db: DbSchema;
+    workspaceName: string;
+    completedThisWeek: Card[];
+    dueSoonCards: Card[];
+    totalSpentHours: number;
+    tenantId?: string;
+}): Promise<EmailResult> {
+    if (params.db.settings?.emailNotificationsEnabled === false) {
+        return { sent: false, reason: 'disabled_by_workspace_settings' };
+    }
+    if (params.tenantId === 'demo') {
+        return { sent: false, reason: 'skipped_for_demo_tenant' };
+    }
+
+    const recipients = (params.db.users || [])
+        .filter(u => u.role === 'admin' || u.role === 'superadmin')
+        .filter(u => u.emailPreferences?.onWeeklyDigest !== false)
+        .map(u => u.email || (u.username?.includes('@') ? u.username : ''))
+        .filter(e => e && e.includes('@'));
+
+    if (recipients.length === 0) return { sent: false, reason: 'no_admin_recipients' };
+
+    const appUrl = getEnvVar('APP_URL') || '';
+    const boardUrl = appUrl ? `${appUrl.replace(/\/$/, '')}/board` : undefined;
+
+    const completedRows = params.completedThisWeek.slice(0, 10).map(c =>
+        `<li><strong>${escapeHtml(c.key)}</strong> — ${escapeHtml(c.title)} (${escapeHtml(c.assignee || 'Atanmamış')})</li>`
+    ).join('') || '<li>Bu hafta tamamlanan bilet yok.</li>';
+
+    const dueSoonRows = params.dueSoonCards.slice(0, 10).map(c =>
+        `<li><strong>${escapeHtml(c.key)}</strong> — ${escapeHtml(c.title)} (Teslim: ${escapeHtml(c.dueDate || '-')})</li>`
+    ).join('') || '<li>Yaklaşan kritik teslim tarihi yok.</li>';
+
+    const bodyHtml = `
+      <p><strong>${escapeHtml(params.workspaceName)}</strong> çalışma alanı için haftalık yönetici özeti:</p>
+      <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;">
+        <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:600;">Bu Hafta Tamamlanan</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${params.completedThisWeek.length} bilet</td></tr>
+        <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:600;">Kaydedilen Toplam Efor</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${params.totalSpentHours} saat</td></tr>
+        <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:600;">Yaklaşan / Geciken Teslim</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${params.dueSoonCards.length} bilet</td></tr>
+      </table>
+      <h3 style="font-size:14px;margin:16px 0 6px;">✅ Tamamlanan Biletler</h3>
+      <ul style="padding-left:20px;margin:0 0 12px;">${completedRows}</ul>
+      <h3 style="font-size:14px;margin:16px 0 6px;">⏰ Yaklaşan Teslim Tarihleri</h3>
+      <ul style="padding-left:20px;margin:0;">${dueSoonRows}</ul>
+    `;
+
+    return sendEmailViaResend({
+        to: recipients,
+        subject: `📊 Haftalık Yönetici Özeti — ${params.workspaceName}`,
+        html: wrapEmailLayout(params.workspaceName, 'HAFTALIK YÖNETİCİ ÖZETİ', bodyHtml, boardUrl, 'Panoyu ve Raporları Aç')
+    });
+}

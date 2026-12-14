@@ -7,6 +7,7 @@ import { asyncHandler, AppError } from '../middleware/error.js';
 import { analyzeSprintRisk, estimateCardAndSubtasks } from '../services/ai_copilot.js';
 import { isResendConfigured, sendEmailViaResend } from '../services/email.js';
 import { processExpiredSprintsForDb } from '../services/sprint_lifecycle.js';
+import { processWeeklyDigestIfDue } from '../services/weekly_digest.js';
 
 export const aiRouter = Router();
 
@@ -71,4 +72,17 @@ aiRouter.post('/test-email', asyncHandler(async (req, res) => {
     }
 
     res.json({ ok: true, id: result.id, to: targetEmail });
+}));
+
+/** POST /api/ai/weekly-digest */
+aiRouter.post('/weekly-digest', asyncHandler(async (req, res) => {
+    const db = readDb(req);
+    const result = await processWeeklyDigestIfDue({
+        db,
+        workspaceName: req.tenantId || 'Kanban',
+        tenantId: req.tenantId || 'personal',
+        force: true,
+        reqOrCtx: req
+    });
+    res.json({ ok: result.sent, ...result });
 }));
