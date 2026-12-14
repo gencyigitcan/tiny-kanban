@@ -143,6 +143,12 @@
                 <button class="jira-nav-menu-btn" id="workloadBtn" onclick="window.showWorkloadBalancerModal && window.showWorkloadBalancerModal()" type="button" title="Ekip Kapasite & İş Yükü Dengeleme" style="margin-left:4px;">
                     <span>⚖️ İş Yükü</span>
                 </button>
+                <button class="jira-nav-menu-btn" id="exportReportBtn" onclick="window.showExportReportModal && window.showExportReportModal()" type="button" title="CSV & PDF Rapor İndir" style="margin-left:4px;">
+                    <span>📊 Dışa Aktar</span>
+                </button>
+                <button class="jira-nav-menu-btn" id="userPrefsBtn" onclick="window.showUserPreferencesModal && window.showUserPreferencesModal()" type="button" title="Bildirim & Kapasite Tercihleri" style="margin-left:4px;">
+                    <span>⚙️ Tercihler</span>
+                </button>
                 <a href="/portal" target="_blank" class="jira-nav-menu-btn" style="margin-left:4px;text-decoration:none;" title="Harici Talep Portalı">
                     <span>📩 Portal</span>
                 </a>
@@ -1659,6 +1665,7 @@
     <script src="/js/api.js"></script>
     <script src="/js/board.js"></script>
     <script src="/js/copilot_and_files.js"></script>
+    <script src="/js/views_export_prefs.js"></script>
     <script src="/js/app.js"></script>
 </body>
 

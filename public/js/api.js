@@ -15,6 +15,7 @@ async function request(url, options = {}) {
     const token = IS_DEMO
         ? sessionStorage.getItem('kanban_demo_token')
         : (localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token'));
+    options.credentials = 'same-origin';
     options.headers = {
         ...(options.headers || {})
     };
@@ -508,5 +509,80 @@ const API = {
         return await request(`/api/cards/${encodeURIComponent(cardId)}/attachments/${encodeURIComponent(attId)}`, {
             method: 'DELETE'
         });
+    },
+    async refreshSession() {
+        return await request('/api/auth/refresh', { method: 'POST' });
+    },
+
+    // ── Saved Smart Views ───────────────────────────────────
+    async getSavedViews() {
+        return await request('/api/views');
+    },
+    async createSavedView(payload) {
+        return await request('/api/views', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+    async deleteSavedView(id) {
+        return await request(`/api/views/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    // ── User Notification & Capacity Preferences ─────────────
+    async getPreferences() {
+        return await request('/api/auth/preferences');
+    },
+    async updatePreferences(payload) {
+        return await request('/api/auth/preferences', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    },
+
+    // ── Authenticated Report Exports ─────────────────────────
+    async downloadCsvExport(sprintId = '') {
+        const token = IS_DEMO
+            ? sessionStorage.getItem('kanban_demo_token')
+            : (localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token'));
+        const headers = {};
+        if (IS_DEMO || (token && token.startsWith('demo:'))) {
+            headers['X-Workspace'] = 'demo';
+            headers['X-Tenant-Id'] = 'demo';
+        }
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const qs = sprintId ? `?sprintId=${encodeURIComponent(sprintId)}` : '';
+        const res = await fetch(`/api/reports/export/csv${qs}`, { headers, credentials: 'same-origin' });
+        if (!res.ok) throw new Error('CSV indirilemedi');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kanban-rapor-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    },
+    async openPrintableSprintReport(sprintId = 'active') {
+        const token = IS_DEMO
+            ? sessionStorage.getItem('kanban_demo_token')
+            : (localStorage.getItem('tiny_kanban_token') || localStorage.getItem('kanban_token'));
+        const headers = {};
+        if (IS_DEMO || (token && token.startsWith('demo:'))) {
+            headers['X-Workspace'] = 'demo';
+            headers['X-Tenant-Id'] = 'demo';
+        }
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(`/api/reports/export/sprint/${encodeURIComponent(sprintId)}`, { headers, credentials: 'same-origin' });
+        if (!res.ok) throw new Error('Sprint raporu açılamadı');
+        const html = await res.text();
+        const win = window.open('', '_blank');
+        if (win) {
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+        }
     }
 };
