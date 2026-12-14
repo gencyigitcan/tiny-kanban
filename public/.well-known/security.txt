@@ -1,0 +1,4 @@
+Contact: mailto:security@gencyigitcan.com
+Canonical: https://kanban.gencyigitcan.com/.well-known/security.txt
+Preferred-Languages: tr, en
+Expires: 2027-12-31T23:59:59.000Z

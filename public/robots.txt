@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /demo
+Allow: /llms.txt
+Disallow: /api/
+Disallow: /agents/
+Disallow: /board
+Disallow: /register
+Disallow: /login
+
+Sitemap: https://kanban.gencyigitcan.com/sitemap.xml

@@ -1,0 +1,15 @@
+# Kanban — Kurumsal Çevik Proje Yönetimi
+
+> Kanban, mühendislik ve ürün ekipleri için Cloudflare Workers, Durable Objects (Agents SDK) ve D1 üzerinde çalışan yüksek performanslı, gerçek zamanlı çevik proje yönetim platformudur.
+
+## Temel Özellikler
+- **Canlı Etkileşimli Pano**: Ana sayfada ve `/demo` adresinde kayıt gerektirmeden sürükle-bırak destekli canlı demo deneyimi.
+- **5 Entegre Çevik Görünüm**: Kanban Panosu, Backlog & Sprint Planlama, Liste Görünümü, Zaman Çizelgesi & Gantt, Dashboard & Çevik Raporlar (Burndown, Velocity, Efor Takibi).
+- **Otonom Sprint Yaşam Döngüsü**: Süresi dolan sprintlerin otomatik kapatılması, tamamlanmayan işlerin bir sonraki sprinte devredilmesi ve sıradaki sprintin otomatik başlatılması.
+- **Gerçek Zamanlı Agents Senkronizasyonu**: Cloudflare Agents SDK + Durable Objects ile WebSocket tabanlı anlık pano senkronizasyonu ve AI Copilot (Story Point & alt görev önerisi, sprint teslim risk analizi).
+- **Resend E-posta Bildirimleri**: Talep oluşturma, durum/atama değişikliği, yorum ve sprint kapanışlarında otomatik bilgilendirme.
+- **Kurumsal Güvenlik**: Multi-tenant veri izolasyonu, PBKDF2 SHA-512 parola güvenliği, rol bazlı erişim kontrolü (RBAC) ve tam aktivite denetim kaydı.
+
+## Bağlantılar
+- Ana Sayfa ve Canlı Demo: https://kanban.gencyigitcan.com/
+- Tam Ekran Demo Panosu: https://kanban.gencyigitcan.com/demo
