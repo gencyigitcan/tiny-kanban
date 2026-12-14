@@ -1,7 +1,29 @@
 name = "kanban"
-pages_build_output_dir = "public"
+main = "public/_worker.js"
 compatibility_date = "2026-06-12"
 compatibility_flags = [ "nodejs_compat" ]
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[triggers]
+crons = [ "*/15 * * * *" ]
+
+[[durable_objects.bindings]]
+name = "WorkspaceAgent"
+class_name = "WorkspaceAgent"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = [ "WorkspaceAgent" ]
 
 [[d1_databases]]
 binding = "DB"
@@ -10,16 +32,23 @@ database_id = "9f9ccd66-716a-4f56-a591-9495bb3992d0"
 
 [vars]
 APP_ENV = "production"
+APP_URL = "https://kanban.gencyigitcan.com"
 
 [env.preview]
 vars = { APP_ENV = "preview" }
+[[env.preview.durable_objects.bindings]]
+name = "WorkspaceAgent"
+class_name = "WorkspaceAgent"
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "kanban-db"
 database_id = "9f9ccd66-716a-4f56-a591-9495bb3992d0"
 
 [env.production]
-vars = { APP_ENV = "production" }
+vars = { APP_ENV = "production", APP_URL = "https://kanban.gencyigitcan.com" }
+[[env.production.durable_objects.bindings]]
+name = "WorkspaceAgent"
+class_name = "WorkspaceAgent"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "kanban-db"

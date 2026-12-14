@@ -5,3 +5,6 @@ data/
 .wrangler/
 public/_worker.js
 worker-configuration.d.ts
+.dev.vars
+.env
+.env.*

@@ -18,6 +18,7 @@
     "test:all": "tsx tests/integration.ts && tsx tests/security_100_checks.ts && tsx tests/test_daily_effort_worklogs.ts && tsx tests/test_activity_logging.ts && tsx tests/test_automations.ts && tsx tests/test_burndown.ts && tsx tests/test_columns_timeline_notifications.ts && tsx tests/test_custom_fields.ts && tsx tests/test_demo_auth.ts && tsx tests/test_demo_timeline.ts && tsx tests/test_sla.ts && tsx tests/test_sprint_complete_and_performance.ts && tsx tests/test_templates_recurring.ts && tsx tests/test_tenant_isolation.ts && tsx tests/test_unified_ux.ts && tsx tests/test_workspace_rbac_mention.ts"
   },
   "dependencies": {
+    "agents": "^0.36.0",
     "cors": "^2.8.6",
     "express": "^4.18.2",
     "express-rate-limit": "^8.3.0",

@@ -581,6 +581,8 @@ export async function saveTenantIndex(index: TenantIndex, env: Environment, d1Bi
 export interface RequestContext {
     envName: Environment;
     d1Binding?: any;
+    envBindings?: Record<string, any>;
+    executionCtx?: any;
     activeTenantId: string;
     tenants: Map<string, { db: DbSchema; dirty: boolean; key: string }>;
     index?: TenantIndex;
