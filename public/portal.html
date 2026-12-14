@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban – Harici Talep &amp; Destek Portalı</title>
+    <meta name="description" content="Giriş yapmadan yeni iş/destek talebi oluşturun ve takip numaranızla anlık durumunu sorgulayın.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #06090f 0%, #0f172a 50%, #1e1b4b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 32px 16px;
+        }
+        .portal-wrap { max-width: 920px; margin: 0 auto; }
+        .portal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; }
+        .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
+        @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+        }
+        h1 { font-size: 24px; margin: 0 0 6px; }
+        h2 { font-size: 18px; margin: 0 0 14px; }
+        p.sub { color: #94a3b8; font-size: 14px; margin: 0 0 20px; }
+        label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.28); background: #0b1120;
+            color: #f8fafc; font-size: 14px; margin-bottom: 14px; font-family: inherit;
+        }
+        button {
+            width: 100%; padding: 11px 16px; border: none; border-radius: 9px;
+            background: #4f46e5; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+        }
+        button:hover { background: #4338ca; }
+        .msg { padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 12px; display: none; }
+        .msg.ok { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; display: block; }
+        .msg.err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; display: block; }
+        .nav-btn { color: #cbd5e1; text-decoration: none; font-size: 13px; padding: 8px 14px; border: 1px solid rgba(148,163,184,0.25); border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="portal-wrap">
+        <header class="portal-header">
+            <a href="/" class="brand">
+                <img src="/favicon.svg" width="28" height="28" alt="Kanban">
+                <span>Kanban Talep Portalı</span>
+            </a>
+            <div style="display:flex;gap:10px;">
+                <a href="/" class="nav-btn">← Ana Sayfa</a>
+                <a href="/board" class="nav-btn">🔐 Ekip Girişi</a>
+            </div>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h1>📩 Yeni Talep Oluştur</h1>
+                <p class="sub">Talebiniz doğrudan ilgili mühendislik panosuna düşer ve takip numaranız e-posta ile iletilir.</p>
+                <form id="portalSubmitForm">
+                    <label for="pName">Adınız Soyadınız</label>
+                    <input id="pName" type="text" required placeholder="Örn. Ayşe Demir">
+                    <label for="pEmail">E-posta Adresiniz</label>
+                    <input id="pEmail" type="email" required placeholder="ayse@sirket.com">
+                    <label for="pTitle">Talep Başlığı</label>
+                    <input id="pTitle" type="text" required maxlength="200" placeholder="Kısa ve net özet">
+                    <label for="pPriority">Öncelik</label>
+                    <select id="pPriority">
+                        <option value="high">🔴 Yüksek</option>
+                        <option value="medium" selected>🟠 Orta</option>
+                        <option value="low">🟢 Düşük</option>
+                    </select>
+                    <label for="pDue">İstenen Teslim Tarihi (Opsiyonel)</label>
+                    <input id="pDue" type="date">
+                    <label for="pDesc">Detaylı Açıklama</label>
+                    <textarea id="pDesc" rows="4" placeholder="Beklenen sonuç, adımlar veya notlar..."></textarea>
+                    <button type="submit" id="pSubmitBtn">Talebi Gönder ➔</button>
+                </form>
+                <div id="pSubmitMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+                <h2>🔍 Talep Durumu Sorgula</h2>
+                <p class="sub">Size iletilen bilet numarası ve e-posta adresinizle talebinizin güncel aşamasını görün.</p>
+                <form id="portalTrackForm">
+                    <label for="tKey">Talep Numarası</label>
+                    <input id="tKey" type="text" required placeholder="Örn. TK-12">
+                    <label for="tEmail">E-posta Adresiniz</label>
+                    <input id="tEmail" type="email" required placeholder="ayse@sirket.com">
+                    <button type="submit" style="background:#0ea5e9;">Durumu Sorgula</button>
+                </form>
+                <div id="pTrackMsg" class="msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function esc(s) {
+            return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+        document.getElementById('portalSubmitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('pSubmitMsg');
+            const btn = document.getElementById('pSubmitBtn');
+            msg.className = 'msg';
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/portal/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requesterName: document.getElementById('pName').value.trim(),
+                        requesterEmail: document.getElementById('pEmail').value.trim(),
+                        title: document.getElementById('pTitle').value.trim(),
+                        priority: document.getElementById('pPriority').value,
+                        dueDate: document.getElementById('pDue').value || null,
+                        desc: document.getElementById('pDesc').value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Talep gönderilemedi');
+                msg.className = 'msg ok';
+                msg.innerHTML = '✓ Talebiniz alındı! Takip Kodunuz: <strong>' + esc(data.key) + '</strong> (Durum: ' + esc(data.status) + ').';
+                e.target.reset();
+            } catch (err) {
+                msg.className = 'msg err';
+                msg.textContent = err.message || 'Hata oluştu';
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('portalTrackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('pTrackMsg');
+            msg.className = 'msg';
+            try {
+                const key = encodeURIComponent(document.getElementById('tKey').value.trim());
+                const email = encodeURIComponent(document.getElementById('tEmail').value.trim());
+                const res = await fetch('/api/portal/track?key=' + key + '&email=' + email);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Talep bulunamadı');
+                msg.className = 'msg ok';
+                msg.innerHTML =
+                    '<strong>' + esc(data.key) + ' — ' + esc(data.title) + '</strong><br>' +
+                    'Durum: <strong>' + esc(data.status) + '</strong><br>' +
+                    'Sorumlu: ' + esc(data.assignee) + '<br>' +
+                    'Teslim Tarihi: ' + esc(data.dueDate || 'Belirtilmedi');
+            } catch (err) {
+                msg.className = 'msg err';
+                msg.textContent = err.message || 'Sorgulama hatası';
+            }
+        });
+    </script>
+</body>
+</html>

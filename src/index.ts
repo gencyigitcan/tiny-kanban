@@ -37,11 +37,13 @@ import { customFieldsRouter } from './routes/custom_fields.js';
 import { automationsRouter } from './routes/automations.js';
 import { templatesRouter } from './routes/templates.js';
 import { aiRouter } from './routes/ai.js';
+import { portalRouter } from './routes/portal.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
 import { routeAgentRequest } from 'agents';
 import { WorkspaceAgent } from './agents/workspace_agent.js';
 import { processExpiredSprintsForDb } from './services/sprint_lifecycle.js';
+import { processWeeklyDigestIfDue } from './services/weekly_digest.js';
 
 export { WorkspaceAgent };
 
@@ -142,7 +144,7 @@ if (isNode) {
 }
 
 // ── Request parsing & logging ─────────────────────────────
-app.use(express.json({ limit: '128kb' }));
+app.use(express.json({ limit: '2mb' }));
 if (isNode) {
     app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
@@ -183,10 +185,14 @@ app.use('/api/epics', requireAuth, epicRouter);
 app.use('/api/sprints', requireAuth, sprintRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/ai', requireAuth, aiRouter);
+app.use('/api/portal', portalRouter);
 
 // ── Serve HTML Pages ──────────────────────────────────────
 app.get('/', (_req, res) => {
     res.sendFile(path.join(process.cwd(), 'public', 'index.html'));
+});
+app.get('/portal', (_req, res) => {
+    res.sendFile(path.join(process.cwd(), 'public', 'portal.html'));
 });
 app.get('/demo', (_req, res) => {
     res.redirect('/board?mode=demo');
@@ -281,13 +287,17 @@ export default {
                 // Ensure json_store table exists
                 await env.DB.prepare("CREATE TABLE IF NOT EXISTS json_store (key TEXT PRIMARY KEY, value TEXT)").run();
 
-                // Batch preload all keys from D1 in a single query
-                const rows = await env.DB.prepare("SELECT key, value FROM json_store").all();
+                // Selective D1 preload: only load keys needed for this request (avoids loading unused tenants/demo)
+                const indexKey = envName === 'test' ? 'test:tenants_index' : 'tenants_index';
+                const dbKey = envName === 'test' ? 'test:db' : 'db';
+                const demoKey = envName === 'test' ? 'test:demo' : 'demo';
+                const tenantPrefix = envName === 'test' ? 'test:tenant:' : 'tenant:';
+                const activeKey = resolveStorageKey(envName, initialTenantId);
+                const needsDemo = initialTenantId === 'demo' || url.pathname.startsWith('/api/auth') || url.pathname.startsWith('/api/admin');
+                const keysToFetch = Array.from(new Set([indexKey, dbKey, activeKey, ...(needsDemo ? [demoKey] : [])]));
+                const placeholders = keysToFetch.map(() => '?').join(', ');
+                const rows = await env.DB.prepare(`SELECT key, value FROM json_store WHERE key IN (${placeholders})`).bind(...keysToFetch).all();
                 if (rows && rows.results) {
-                    const indexKey = envName === 'test' ? 'test:tenants_index' : 'tenants_index';
-                    const dbKey = envName === 'test' ? 'test:db' : 'db';
-                    const demoKey = envName === 'test' ? 'test:demo' : 'demo';
-                    const tenantPrefix = envName === 'test' ? 'test:tenant:' : 'tenant:';
 
                     for (const row of rows.results as any[]) {
                         if (!row.key || typeof row.value !== 'string') continue;
@@ -343,8 +353,9 @@ export default {
             });
         }
 
-        // Always ensure 'demo' is loaded
-        if (!tenantsMap.has('demo')) {
+        // Load 'demo' only when needed (demo workspace, auth, or admin)
+        const shouldEnsureDemo = initialTenantId === 'demo' || url.pathname.startsWith('/api/auth') || url.pathname.startsWith('/api/admin');
+        if (shouldEnsureDemo && !tenantsMap.has('demo')) {
             const demoDb = await loadTenantDbFromD1(env.DB, 'demo', envName);
             tenantsMap.set('demo', {
                 db: demoDb,
@@ -411,6 +422,13 @@ export default {
                 await dbContext.run(contextStore, async () => {
                     const rollover = processExpiredSprintsForDb(db, { tenantId: tId, environment: envName });
                     await checkAndNotifyDueSoonCards(db, { tenantId: tId, environment: envName });
+                    const wsMeta = (index.workspaces || []).find((w: any) => w.id === tId);
+                    await processWeeklyDigestIfDue({
+                        db,
+                        workspaceName: wsMeta?.name || (tId === 'personal' ? 'Kişisel Alan' : tId),
+                        tenantId: tId,
+                        reqOrCtx: { tenantId: tId, environment: envName }
+                    });
                     if (rollover.rolledOverCount > 0 || tenantsMap.get(tId)?.dirty) {
                         await saveTenantDbToD1(env.DB, key, db);
                     }
