@@ -7,7 +7,7 @@ import { readDb, writeDbSync, uid, logActivity, getEnvironment } from '../lib/db
 import { validate } from '../middleware/validate.js';
 import { AppError, NotFoundError, asyncHandler } from '../middleware/error.js';
 import { dispatchBackgroundEmail, sendCardCreatedEmail } from '../services/email.js';
-import { broadcastWorkspaceEvent } from '../agents/workspace_agent.js';
+import { broadcastWorkspaceEvent } from '../agents/broadcaster.js';
 import type { Card } from '../types/index.js';
 
 export const portalRouter = Router();

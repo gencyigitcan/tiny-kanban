@@ -8,7 +8,7 @@ import { NotFoundError, AppError, asyncHandler } from '../middleware/error.js';
 import { createCardSchema, updateCardSchema, createWorklogSchema } from '../lib/schemas.js';
 import { executeAutomations } from '../lib/automations_engine.js';
 import { dispatchBackgroundEmail, sendCardCreatedEmail, sendCardUpdatedEmail } from '../services/email.js';
-import { broadcastWorkspaceEvent } from '../agents/workspace_agent.js';
+import { broadcastWorkspaceEvent } from '../agents/broadcaster.js';
 import { attachmentsRouter } from './attachments.js';
 import type { Card, WorklogEntry } from '../types/index.js';
 

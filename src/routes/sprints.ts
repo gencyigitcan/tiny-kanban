@@ -11,7 +11,7 @@ import {
     completeSprintWithLifecycle,
     processExpiredSprintsForDb
 } from '../services/sprint_lifecycle.js';
-import { broadcastWorkspaceEvent } from '../agents/workspace_agent.js';
+import { broadcastWorkspaceEvent } from '../agents/broadcaster.js';
 import type { Sprint, Card, BoardColumn } from '../types/index.js';
 
 export const sprintRouter = Router();
