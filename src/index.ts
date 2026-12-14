@@ -3,6 +3,7 @@
 //  Stack: Express 4 · TypeScript · Zod · helmet · morgan
 // ============================================================
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -35,26 +36,96 @@ import { reportsRouter } from './routes/reports.js';
 import { customFieldsRouter } from './routes/custom_fields.js';
 import { automationsRouter } from './routes/automations.js';
 import { templatesRouter } from './routes/templates.js';
+import { aiRouter } from './routes/ai.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
+import { routeAgentRequest } from 'agents';
+import { WorkspaceAgent } from './agents/workspace_agent.js';
+import { processExpiredSprintsForDb } from './services/sprint_lifecycle.js';
+
+export { WorkspaceAgent };
 
 // ── Init & Environment Check ──────────────────────────────
 const isNode = typeof process !== 'undefined' && process.release?.name === 'node' && typeof globalThis.caches === 'undefined';
 if (isNode) {
+    try {
+        const devVarsPath = path.join(process.cwd(), '.dev.vars');
+        if (fs.existsSync(devVarsPath)) {
+            const lines = fs.readFileSync(devVarsPath, 'utf-8').split(/\r?\n/);
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) continue;
+                const eqIdx = trimmed.indexOf('=');
+                if (eqIdx > 0) {
+                    const k = trimmed.slice(0, eqIdx).trim();
+                    const v = trimmed.slice(eqIdx + 1).trim();
+                    if (k && !process.env[k]) process.env[k] = v;
+                }
+            }
+        }
+    } catch {}
     initDb();
 }
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 3000;
+
+const SECURITY_HEADERS: Record<string, string> = {
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' wss: ws: https://kanban.gencyigitcan.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+};
+
+function applySecurityHeaders(response: Response): Response {
+    if (response.status === 101 || (response as any).webSocket) return response;
+    const headers = new Headers(response.headers);
+    headers.delete('X-Powered-By');
+    headers.delete('Server');
+    for (const [key, val] of Object.entries(SECURITY_HEADERS)) {
+        headers.set(key, val);
+    }
+    return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+    });
+}
+
+function isSensitivePathProbe(pathname: string): boolean {
+    const lower = pathname.toLowerCase();
+    return (
+        lower.startsWith('/.env') ||
+        lower.startsWith('/.dev.vars') ||
+        lower.startsWith('/.git') ||
+        lower === '/_worker.js' ||
+        lower === '/wrangler.toml' ||
+        lower === '/package.json' ||
+        lower === '/pnpm-lock.yaml' ||
+        lower === '/schema.sql' ||
+        lower === '/tsconfig.json'
+    );
+}
 
 // ── Security middleware ────────────────────────────────────
 app.use(helmet({
-    // CSP relaxed for inline styles/scripts used by the frontend
     contentSecurityPolicy: false,
+    xPoweredBy: false,
 }));
+app.use((_req, res, next) => {
+    for (const [key, val] of Object.entries(SECURITY_HEADERS)) {
+        res.setHeader(key, val);
+    }
+    next();
+});
 
 app.use(cors({
-    origin: process.env.CORS_ORIGIN ?? ['http://localhost:3000'],
+    origin: process.env.CORS_ORIGIN ?? ['https://kanban.gencyigitcan.com', 'http://localhost:3000'],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
 }));
 
@@ -111,6 +182,7 @@ app.use('/api/templates', requireAuth, templatesRouter);
 app.use('/api/epics', requireAuth, epicRouter);
 app.use('/api/sprints', requireAuth, sprintRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
+app.use('/api/ai', requireAuth, aiRouter);
 
 // ── Serve HTML Pages ──────────────────────────────────────
 app.get('/', (_req, res) => {
@@ -154,16 +226,28 @@ export default {
         }
 
         const url = new URL(request.url);
-        // Serve static assets directly from Cloudflare Pages CDN
+
+        if (isSensitivePathProbe(url.pathname)) {
+            return applySecurityHeaders(new Response('Not Found', { status: 404 }));
+        }
+
+        // Route Cloudflare Agents SDK requests (/agents/:agent/:name)
+        if (url.pathname.startsWith('/agents/')) {
+            const agentResponse = await routeAgentRequest(request, env, { cors: true });
+            if (agentResponse) return agentResponse;
+        }
+
+        // Serve static assets directly from Cloudflare Workers Assets / CDN
         if (!url.pathname.startsWith('/api/')) {
             if (url.pathname === '/login') {
                 return Response.redirect(new URL('/board', request.url).toString(), 302);
             }
             try {
-                return await env.ASSETS.fetch(request);
+                const assetRes = await env.ASSETS.fetch(request);
+                return applySecurityHeaders(assetRes);
             } catch (err) {
                 console.error("ASSETS fetch failed:", err);
-                return new Response("Not Found", { status: 404 });
+                return applySecurityHeaders(new Response("Not Found", { status: 404 }));
             }
         }
 
@@ -277,6 +361,8 @@ export default {
         const contextStore: RequestContext = {
             envName,
             d1Binding: env.DB,
+            envBindings: env,
+            executionCtx: ctx,
             activeTenantId: initialTenantId,
             tenants: tenantsMap,
             index: tenantIndex,
@@ -296,8 +382,43 @@ export default {
                     await saveTenantIndex(store.index, store.envName, store.d1Binding);
                 }
             }
-            return response;
+            return applySecurityHeaders(response);
         });
+    },
+
+    async scheduled(_controller: any, env: any, ctx: any) {
+        const envName = getEnvironment(undefined, env);
+        if (!env?.DB) return;
+
+        const index = await getTenantIndex(envName, env.DB);
+        const tenantIds = ['personal', ...(index.workspaces || []).map((w: any) => w.id).filter((id: string) => id !== 'personal' && id !== 'demo')];
+
+        for (const tId of tenantIds) {
+            try {
+                const db = await loadTenantDbFromD1(env.DB, tId, envName);
+                const key = resolveStorageKey(envName, tId);
+                const tenantsMap = new Map([[tId, { db, dirty: false, key }]]);
+                const contextStore: RequestContext = {
+                    envName,
+                    d1Binding: env.DB,
+                    envBindings: env,
+                    executionCtx: ctx,
+                    activeTenantId: tId,
+                    tenants: tenantsMap,
+                    index
+                };
+
+                await dbContext.run(contextStore, async () => {
+                    const rollover = processExpiredSprintsForDb(db, { tenantId: tId, environment: envName });
+                    await checkAndNotifyDueSoonCards(db, { tenantId: tId, environment: envName });
+                    if (rollover.rolledOverCount > 0 || tenantsMap.get(tId)?.dirty) {
+                        await saveTenantDbToD1(env.DB, key, db);
+                    }
+                });
+            } catch (err) {
+                console.warn(JSON.stringify({ event: 'cron_tenant_error', tenantId: tId, message: (err as Error)?.message }));
+            }
+        }
     }
 };
 

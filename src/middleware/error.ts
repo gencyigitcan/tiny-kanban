@@ -33,13 +33,13 @@ export function errorHandler(
     _next: NextFunction,
 ): void {
     const status = err instanceof AppError ? err.statusCode : ((err as any).status || (err as any).statusCode || 500);
-    const isProd = process.env.NODE_ENV === 'production';
+    const isProd = process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production' || typeof (globalThis as any).caches !== 'undefined';
     const message = (status >= 500 && isProd)
         ? 'Sunucu tarafında beklenmeyen bir hata oluştu.'
         : (err.message || 'Internal server error');
 
     if (status >= 500) {
-        console.error('[ERROR]', err);
+        console.error(JSON.stringify({ event: 'unhandled_error', status, message: err.message }));
     }
 
     res.status(status).json({ error: message });
