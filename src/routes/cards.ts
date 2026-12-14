@@ -9,9 +9,11 @@ import { createCardSchema, updateCardSchema, createWorklogSchema } from '../lib/
 import { executeAutomations } from '../lib/automations_engine.js';
 import { dispatchBackgroundEmail, sendCardCreatedEmail, sendCardUpdatedEmail } from '../services/email.js';
 import { broadcastWorkspaceEvent } from '../agents/workspace_agent.js';
+import { attachmentsRouter } from './attachments.js';
 import type { Card, WorklogEntry } from '../types/index.js';
 
 export const cardRouter = Router();
+cardRouter.use('/:id/attachments', attachmentsRouter);
 
 function addNotification(db: any, notif: any, req: any) {
     db.notifications = db.notifications || [];

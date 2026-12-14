@@ -53,6 +53,18 @@ export interface WorklogEntry {
     createdAt: number;
 }
 
+export interface CardAttachment {
+    id: string;
+    name: string;
+    mimeType: string;
+    size: number;
+    url: string;
+    storageKey?: string;
+    dataUrl?: string;
+    uploadedBy?: string;
+    createdAt: number;
+}
+
 export interface Card {
     id: string;
     key: string;
@@ -78,6 +90,7 @@ export interface Card {
     reporterId?: string;
     reporterName?: string;
     reporterEmail?: string;
+    attachments?: CardAttachment[];
     activity?: CardActivity[];
     blockedBy?: string[];
     blocks?: string[];
@@ -228,6 +241,8 @@ export interface User {
     tenantId?: string;
     workspaces?: string[];
     company?: string;
+    weeklyCapacityHours?: number;
+    emailPreferences?: EmailPreferences;
 }
 
 export interface Session {
@@ -310,10 +325,23 @@ export interface ActivityLog {
     createdAt: number;
 }
 
+export interface EmailPreferences {
+    onCardCreate?: boolean;
+    onCardMove?: boolean;
+    onCardAssign?: boolean;
+    onComment?: boolean;
+    onSubtaskOrWorklog?: boolean;
+    onSprintComplete?: boolean;
+    onWeeklyDigest?: boolean;
+}
+
 export interface WorkspaceSettings {
     autoRolloverSprints?: boolean;
     defaultSprintDays?: number;
     emailNotificationsEnabled?: boolean;
+    portalEnabled?: boolean;
+    lastWeeklyDigestAt?: number;
+    emailPreferences?: EmailPreferences;
 }
 
 export interface DbSchema {
