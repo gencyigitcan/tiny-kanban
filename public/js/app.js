@@ -94,6 +94,10 @@ async function boot() {
 
         // Render notifications in header
         renderNotifications();
+        const autoSprintAlerts = (notifications || []).filter(n => !n.read && n.type === 'sprint-auto-closed-action-required');
+        if (autoSprintAlerts.length > 0 && typeof showToast === 'function') {
+            showToast(autoSprintAlerts[0].text, 'warn');
+        }
         
         hideAuthScreen();
         renderAll();

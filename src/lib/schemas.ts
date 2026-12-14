@@ -223,6 +223,8 @@ export const updateSprintSchema = createSprintSchema.partial().extend({
 export const completeSprintSchema = z.object({
     incompleteAction: z.enum(['backlog', 'next_sprint']).default('backlog'),
     targetSprintId: z.string().nullable().optional(),
+    requireCompleteMetadata: z.boolean().optional(),
+    autoStartNext: z.boolean().optional(),
 });
 export type CompleteSprintInput = z.infer<typeof completeSprintSchema>;
 

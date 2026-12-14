@@ -277,6 +277,7 @@ export async function sendSprintRolloverEmail(params: {
     report: SprintCloseReport;
     nextSprint?: Sprint | null;
     autoTriggered: boolean;
+    missingMetadata?: { id: string; key: string; title: string; missingAssignee: boolean; missingEffort: boolean }[];
     tenantId?: string;
 }): Promise<EmailResult> {
     if (params.db.settings?.emailNotificationsEnabled === false) {
@@ -304,6 +305,20 @@ export async function sendSprintRolloverEmail(params: {
            </div>`
         : '';
 
+    const missingItems = params.missingMetadata || [];
+    const missingBlock = missingItems.length > 0
+        ? `<div style="margin-top:16px;padding:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+             <strong style="color:#92400e;">⚠️ Efor veya Ataması Eksik Biletler (${missingItems.length} adet)</strong>
+             <p style="margin:6px 0 8px;font-size:13px;color:#78350f;">Süre dolduğu için sprint kapatıldı; ancak aşağıdaki biletlerin eksik bilgilerini panodan tamamlamanız önerilir:</p>
+             <ul style="margin:0;padding-left:18px;font-size:13px;color:#78350f;">
+               ${missingItems.slice(0, 12).map(m => {
+                   const reasons = [m.missingAssignee ? 'Kişi atanmamış' : '', m.missingEffort ? 'Efor girilmemiş' : ''].filter(Boolean).join(', ');
+                   return `<li><strong>${escapeHtml(m.key)}</strong> — ${escapeHtml(m.title)} <em>(${escapeHtml(reasons)})</em></li>`;
+               }).join('')}
+             </ul>
+           </div>`
+        : '';
+
     const bodyHtml = `
       <p><strong>${escapeHtml(params.closedSprint.name)}</strong> sprinti ${params.autoTriggered ? 'zamanı dolduğu için otomatik olarak' : ''} tamamlandı.</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
@@ -312,6 +327,7 @@ export async function sendSprintRolloverEmail(params: {
         <tr><td style="padding:8px 10px;border:1px solid #e2e8f0;background:#f8fafc;font-weight:600;">Devredilen Açık Bilet</td><td style="padding:8px 10px;border:1px solid #e2e8f0;">${params.report.incompleteCardsCount} adet</td></tr>
       </table>
       ${nextSprintBlock}
+      ${missingBlock}
     `;
 
     return sendEmailViaResend({

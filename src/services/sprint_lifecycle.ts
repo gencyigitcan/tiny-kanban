@@ -21,6 +21,51 @@ export function isCardInDoneColumn(colId: string, columns?: BoardColumn[]): bool
     return colId === 'done';
 }
 
+export interface SprintMissingMetadataItem {
+    id: string;
+    key: string;
+    title: string;
+    missingAssignee: boolean;
+    missingEffort: boolean;
+}
+
+export function findSprintIncompleteMetadata(sprintId: string, cards: Card[]): {
+    missingEffortCards: SprintMissingMetadataItem[];
+    unassignedCards: SprintMissingMetadataItem[];
+    affectedCards: SprintMissingMetadataItem[];
+    hasIssues: boolean;
+} {
+    const sprintCards = (cards || []).filter(c => c.sprintId === sprintId);
+    const missingEffortCards: SprintMissingMetadataItem[] = [];
+    const unassignedCards: SprintMissingMetadataItem[] = [];
+    const affectedCards: SprintMissingMetadataItem[] = [];
+
+    for (const c of sprintCards) {
+        const missingAssignee = !c.assignee || !c.assignee.trim();
+        const hasWorklogs = Array.isArray(c.worklogs) && c.worklogs.length > 0;
+        const missingEffort = (c.spentEffort === null || c.spentEffort === undefined || Number(c.spentEffort) <= 0) && !hasWorklogs;
+        if (missingAssignee || missingEffort) {
+            const item: SprintMissingMetadataItem = {
+                id: c.id,
+                key: c.key || c.id,
+                title: c.title,
+                missingAssignee,
+                missingEffort
+            };
+            affectedCards.push(item);
+            if (missingAssignee) unassignedCards.push(item);
+            if (missingEffort) missingEffortCards.push(item);
+        }
+    }
+
+    return {
+        missingEffortCards,
+        unassignedCards,
+        affectedCards,
+        hasIssues: affectedCards.length > 0
+    };
+}
+
 export function buildSprintReport(
     sprint: Sprint,
     cards: Card[],
@@ -195,6 +240,8 @@ export function completeSprintWithLifecycle(params: {
         }
     }
 
+    const missingMetadata = findSprintIncompleteMetadata(sprint.id, db.cards);
+
     const report = buildSprintReport(sprint, db.cards, db.columns, {
         incompleteAction,
         targetSprintId: incompleteAction === 'next_sprint' ? (targetSprint?.id || null) : null,
@@ -261,16 +308,22 @@ export function completeSprintWithLifecycle(params: {
 
     db.notifications = db.notifications || [];
     for (const u of db.users || []) {
+        const missingKeys = missingMetadata.affectedCards.slice(0, 5).map(x => x.key).join(', ');
+        const hasMissingAlert = autoTriggered && missingMetadata.hasIssues;
+        const notifText = hasMissingAlert
+            ? `⚠️ "${sprint.name}" süresi dolduğu için otomatik kapatıldı! Efor veya ataması eksik ${missingMetadata.affectedCards.length} bilet var (${missingKeys}). Lütfen kontrol edip tamamlayın.`
+            : `🏁 "${sprint.name}" sprinti tamamlandı! ${report.completedCardsCount} bilet bitti (${report.completedSP} SP).${activatedNext ? ` 🚀 "${activatedNext.name}" otomatik başlatıldı.` : ''}`;
+
         db.notifications.unshift({
             id: 'ntf-' + uid(),
             userId: u.id,
             senderId: closedBy.id,
             senderName: closedBy.name,
-            cardId: '',
+            cardId: missingMetadata.affectedCards[0]?.id || '',
             cardTitle: sprint.name,
-            text: `🏁 "${sprint.name}" sprinti tamamlandı! ${report.completedCardsCount} bilet bitti (${report.completedSP} SP).${activatedNext ? ` 🚀 "${activatedNext.name}" otomatik başlatıldı.` : ''}`,
+            text: notifText,
             read: false,
-            type: 'sprint-completed',
+            type: hasMissingAlert ? 'sprint-auto-closed-action-required' : 'sprint-completed',
             createdAt: Date.now(),
         });
     }
@@ -281,6 +334,7 @@ export function completeSprintWithLifecycle(params: {
         report,
         nextSprint: activatedNext,
         autoTriggered,
+        missingMetadata: missingMetadata.affectedCards,
         tenantId
     }));
 

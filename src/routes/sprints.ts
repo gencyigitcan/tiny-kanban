@@ -9,6 +9,7 @@ import { createSprintSchema, updateSprintSchema, completeSprintSchema } from '..
 import {
     buildSprintReport,
     completeSprintWithLifecycle,
+    findSprintIncompleteMetadata,
     processExpiredSprintsForDb
 } from '../services/sprint_lifecycle.js';
 import { broadcastWorkspaceEvent } from '../agents/broadcaster.js';
@@ -245,11 +246,31 @@ sprintRouter.put('/:id', validate(updateSprintSchema), (req, res) => {
     res.json(db.sprints[idx]);
 });
 
+/** GET /api/sprints/:id/completion-check */
+sprintRouter.get('/:id/completion-check', (req, res) => {
+    const db = readDb(req);
+    const sprint = db.sprints.find(s => s.id === req.params.id);
+    if (!sprint) throw new NotFoundError('Sprint not found');
+    const check = findSprintIncompleteMetadata(sprint.id, db.cards);
+    res.json({ ready: !check.hasIssues, ...check });
+});
+
 /** POST /api/sprints/:id/complete  — Jira Complete Sprint workflow + Auto-Start Next */
 sprintRouter.post('/:id/complete', validate(completeSprintSchema), (req, res) => {
     const db = readDb(req);
     const sprint = db.sprints.find(s => s.id === req.params.id);
     if (!sprint) throw new NotFoundError('Sprint not found');
+
+    if (req.body.requireCompleteMetadata === true) {
+        const check = findSprintIncompleteMetadata(sprint.id, db.cards);
+        if (check.hasIssues) {
+            return res.status(409).json({
+                error: `Sprint kapatılmadan önce efor veya ataması eksik ${check.affectedCards.length} bilet tamamlanmalıdır.`,
+                code: 'SPRINT_INCOMPLETE_METADATA',
+                ...check
+            });
+        }
+    }
 
     const { incompleteAction, targetSprintId } = req.body;
     if (incompleteAction === 'next_sprint' && targetSprintId) {

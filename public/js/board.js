@@ -1679,6 +1679,37 @@ function openCompleteSprintModal(sprintId) {
   const incCountEl = document.getElementById('csIncompleteCount');
   if (incCountEl) incCountEl.textContent = incompleteCards.length;
 
+  // Enforce assignee & spent effort before allowing manual sprint close
+  const missingMetaCards = sCards.filter(c => {
+    const noAssignee = !c.assignee || !String(c.assignee).trim();
+    const noWorklogs = !Array.isArray(c.worklogs) || c.worklogs.length === 0;
+    const noEffort = (c.spentEffort === null || c.spentEffort === undefined || Number(c.spentEffort) <= 0) && noWorklogs;
+    return noAssignee || noEffort;
+  });
+  const missingBox = document.getElementById('csMissingMetadataBox');
+  const confirmBtn = document.getElementById('btnConfirmCompleteSprint');
+  if (missingBox) {
+    if (missingMetaCards.length > 0) {
+      missingBox.style.display = 'block';
+      const rows = missingMetaCards.map(c => {
+        const noAssignee = !c.assignee || !String(c.assignee).trim();
+        const noWorklogs = !Array.isArray(c.worklogs) || c.worklogs.length === 0;
+        const noEffort = (c.spentEffort === null || c.spentEffort === undefined || Number(c.spentEffort) <= 0) && noWorklogs;
+        const reasons = [noAssignee ? 'Kişi atanmamış' : '', noEffort ? 'Efor girilmemiş' : ''].filter(Boolean).join(' · ');
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(239,68,68,0.15);">
+          <div style="font-size:12px;min-width:0;"><strong>${escHtml(c.key)}</strong> ${escHtml(c.title)}<div style="color:#dc2626;font-size:11px;">${escHtml(reasons)}</div></div>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="closeModal('completeSprintModal');openCardDetail('${escHtml(c.id)}');" style="flex-shrink:0;color:#4f46e5;font-weight:600;">✏️ Tamamla</button>
+        </div>`;
+      }).join('');
+      missingBox.innerHTML = `<div style="font-weight:700;font-size:12.5px;color:#dc2626;margin-bottom:6px;">⛔ Sprint kapatılmadan önce ${missingMetaCards.length} biletin efor/atama bilgisi tamamlanmalıdır:</div><div style="max-height:160px;overflow-y:auto;">${rows}</div>`;
+      if (confirmBtn) confirmBtn.disabled = true;
+    } else {
+      missingBox.style.display = 'none';
+      missingBox.innerHTML = '';
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+  }
+
   const incGroup = document.getElementById('csIncompleteActionsGroup');
   const nextSelect = document.getElementById('csNextSprintSelect');
   const radioNext = document.getElementById('csRadioNextSprint');
@@ -1746,7 +1777,8 @@ async function doCompleteSprint() {
 
     const payload = {
       incompleteAction: action,
-      targetSprintId: targetSprintId || undefined
+      targetSprintId: targetSprintId || undefined,
+      requireCompleteMetadata: true
     };
 
     const res = await API.completeSprint(sprintId, payload);
