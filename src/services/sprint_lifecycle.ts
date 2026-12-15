@@ -29,13 +29,15 @@ export interface SprintMissingMetadataItem {
     missingEffort: boolean;
 }
 
-export function findSprintIncompleteMetadata(sprintId: string, cards: Card[]): {
+export function findSprintIncompleteMetadata(sprintId: string, cards: Card[], columns?: BoardColumn[]): {
     missingEffortCards: SprintMissingMetadataItem[];
     unassignedCards: SprintMissingMetadataItem[];
     affectedCards: SprintMissingMetadataItem[];
     hasIssues: boolean;
 } {
-    const sprintCards = (cards || []).filter(c => c.sprintId === sprintId);
+    // Only completed (Done) cards require assignee and spent effort before closing a sprint.
+    // Incomplete cards rolling over to backlog/next sprint may legitimately have 0 effort.
+    const sprintCards = (cards || []).filter(c => c.sprintId === sprintId && isCardInDoneColumn(c.col, columns));
     const missingEffortCards: SprintMissingMetadataItem[] = [];
     const unassignedCards: SprintMissingMetadataItem[] = [];
     const affectedCards: SprintMissingMetadataItem[] = [];
@@ -240,7 +242,7 @@ export function completeSprintWithLifecycle(params: {
         }
     }
 
-    const missingMetadata = findSprintIncompleteMetadata(sprint.id, db.cards);
+    const missingMetadata = findSprintIncompleteMetadata(sprint.id, db.cards, db.columns);
 
     const report = buildSprintReport(sprint, db.cards, db.columns, {
         incompleteAction,

@@ -251,7 +251,7 @@ sprintRouter.get('/:id/completion-check', (req, res) => {
     const db = readDb(req);
     const sprint = db.sprints.find(s => s.id === req.params.id);
     if (!sprint) throw new NotFoundError('Sprint not found');
-    const check = findSprintIncompleteMetadata(sprint.id, db.cards);
+    const check = findSprintIncompleteMetadata(sprint.id, db.cards, db.columns);
     res.json({ ready: !check.hasIssues, ...check });
 });
 
@@ -262,7 +262,7 @@ sprintRouter.post('/:id/complete', validate(completeSprintSchema), (req, res) =>
     if (!sprint) throw new NotFoundError('Sprint not found');
 
     if (req.body.requireCompleteMetadata === true) {
-        const check = findSprintIncompleteMetadata(sprint.id, db.cards);
+        const check = findSprintIncompleteMetadata(sprint.id, db.cards, db.columns);
         if (check.hasIssues) {
             return res.status(409).json({
                 error: `Sprint kapatılmadan önce efor veya ataması eksik ${check.affectedCards.length} bilet tamamlanmalıdır.`,

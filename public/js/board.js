@@ -1679,8 +1679,8 @@ function openCompleteSprintModal(sprintId) {
   const incCountEl = document.getElementById('csIncompleteCount');
   if (incCountEl) incCountEl.textContent = incompleteCards.length;
 
-  // Enforce assignee & spent effort before allowing manual sprint close
-  const missingMetaCards = sCards.filter(c => {
+  // Enforce assignee & spent effort ONLY for completed (Done) cards before allowing manual sprint close
+  const missingMetaCards = doneCards.filter(c => {
     const noAssignee = !c.assignee || !String(c.assignee).trim();
     const noWorklogs = !Array.isArray(c.worklogs) || c.worklogs.length === 0;
     const noEffort = (c.spentEffort === null || c.spentEffort === undefined || Number(c.spentEffort) <= 0) && noWorklogs;
@@ -1701,7 +1701,7 @@ function openCompleteSprintModal(sprintId) {
           <button type="button" class="btn btn-ghost btn-xs" onclick="closeModal('completeSprintModal');openCardDetail('${escHtml(c.id)}');" style="flex-shrink:0;color:#4f46e5;font-weight:600;">✏️ Tamamla</button>
         </div>`;
       }).join('');
-      missingBox.innerHTML = `<div style="font-weight:700;font-size:12.5px;color:#dc2626;margin-bottom:6px;">⛔ Sprint kapatılmadan önce ${missingMetaCards.length} biletin efor/atama bilgisi tamamlanmalıdır:</div><div style="max-height:160px;overflow-y:auto;">${rows}</div>`;
+      missingBox.innerHTML = `<div style="font-weight:700;font-size:12.5px;color:#dc2626;margin-bottom:6px;">⛔ Sprint kapatılmadan önce tamamlanan ${missingMetaCards.length} biletin efor/atama bilgisi girilmelidir:</div><div style="max-height:160px;overflow-y:auto;">${rows}</div>`;
       if (confirmBtn) confirmBtn.disabled = true;
     } else {
       missingBox.style.display = 'none';
