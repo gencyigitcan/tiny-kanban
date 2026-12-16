@@ -282,11 +282,28 @@ export default {
             const token = authHeader.split(' ')[1];
             if (token.includes(':')) {
                 initialTenantId = token.split(':')[0];
+            } else if (token.split('.').length === 3) {
+                try {
+                    const p = JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+                    if (p && typeof p.tid === 'string' && p.tid) initialTenantId = p.tid;
+                } catch {}
             }
         } else if (request.headers.get('x-tenant-id')) {
             initialTenantId = request.headers.get('x-tenant-id')!;
         } else if (request.headers.get('x-workspace')) {
             initialTenantId = request.headers.get('x-workspace')!;
+        } else {
+            const cookieHdr = request.headers.get('cookie') || '';
+            const m = cookieHdr.match(/(?:^|;\s*)kanban_session=([^;]+)/);
+            if (m && m[1]) {
+                try {
+                    const rawJwt = decodeURIComponent(m[1]);
+                    if (rawJwt.split('.').length === 3) {
+                        const p = JSON.parse(Buffer.from(rawJwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+                        if (p && typeof p.tid === 'string' && p.tid) initialTenantId = p.tid;
+                    }
+                } catch {}
+            }
         }
 
         const tenantsMap = new Map<string, { db: any; dirty: boolean; key: string }>();
@@ -297,16 +314,25 @@ export default {
                 // Ensure json_store table exists
                 await env.DB.prepare("CREATE TABLE IF NOT EXISTS json_store (key TEXT PRIMARY KEY, value TEXT)").run();
 
-                // Selective D1 preload: only load keys needed for this request (avoids loading unused tenants/demo)
+                // Preload D1 keys: auth/admin/portal need all tenant:* rows; normal board requests only load active tenant + personal
                 const indexKey = envName === 'test' ? 'test:tenants_index' : 'tenants_index';
                 const dbKey = envName === 'test' ? 'test:db' : 'db';
                 const demoKey = envName === 'test' ? 'test:demo' : 'demo';
                 const tenantPrefix = envName === 'test' ? 'test:tenant:' : 'tenant:';
                 const activeKey = resolveStorageKey(envName, initialTenantId);
                 const needsDemo = initialTenantId === 'demo' || url.pathname.startsWith('/api/auth') || url.pathname.startsWith('/api/admin');
-                const keysToFetch = Array.from(new Set([indexKey, dbKey, activeKey, ...(needsDemo ? [demoKey] : [])]));
-                const placeholders = keysToFetch.map(() => '?').join(', ');
-                const rows = await env.DB.prepare(`SELECT key, value FROM json_store WHERE key IN (${placeholders})`).bind(...keysToFetch).all();
+                const needsAllTenants = url.pathname.startsWith('/api/auth') || url.pathname.startsWith('/api/admin') || url.pathname.startsWith('/api/portal');
+
+                let rows: any;
+                if (needsAllTenants) {
+                    rows = await env.DB.prepare(
+                        `SELECT key, value FROM json_store WHERE key = ? OR key = ? OR key LIKE ?${needsDemo ? ' OR key = ?' : ''}`
+                    ).bind(...(needsDemo ? [indexKey, dbKey, `${tenantPrefix}%`, demoKey] : [indexKey, dbKey, `${tenantPrefix}%`])).all();
+                } else {
+                    const keysToFetch = Array.from(new Set([indexKey, dbKey, activeKey, ...(needsDemo ? [demoKey] : [])]));
+                    const placeholders = keysToFetch.map(() => '?').join(', ');
+                    rows = await env.DB.prepare(`SELECT key, value FROM json_store WHERE key IN (${placeholders})`).bind(...keysToFetch).all();
+                }
                 if (rows && rows.results) {
 
                     for (const row of rows.results as any[]) {
