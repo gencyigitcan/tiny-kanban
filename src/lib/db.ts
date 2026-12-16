@@ -874,6 +874,18 @@ export function logActivity(
 export async function saveTenantDbToD1(dbBinding: any, key: string, data: DbSchema): Promise<void> {
     if (!dbBinding) return;
     try {
+        // Zero-data-loss guard: never overwrite a populated D1 tenant with an empty fallback DB
+        const cardLen = Array.isArray(data.cards) ? data.cards.length : 0;
+        const sprintLen = Array.isArray(data.sprints) ? data.sprints.length : 0;
+        if (cardLen === 0 && sprintLen === 0) {
+            const existing = await dbBinding.prepare(
+                "SELECT json_array_length(json_extract(value, '$.cards')) AS c, json_array_length(json_extract(value, '$.sprints')) AS s FROM json_store WHERE key = ?"
+            ).bind(key).first().catch(() => null);
+            if (existing && ((existing.c || 0) > 0 || (existing.s || 0) > 0)) {
+                console.error(JSON.stringify({ event: 'd1_overwrite_blocked', key, existingCards: existing.c, existingSprints: existing.s }));
+                return;
+            }
+        }
         const dataToSave = { ...data };
         delete (dataToSave as any)._dirty;
         const value = JSON.stringify(dataToSave);
