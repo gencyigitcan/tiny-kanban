@@ -30,7 +30,7 @@ sprintRouter.get('/settings', (req, res) => {
     const db = readDb(req);
     res.json({
         autoRolloverSprints: db.settings?.autoRolloverSprints !== false,
-        defaultSprintDays: db.settings?.defaultSprintDays || 14,
+        defaultSprintDays: db.settings?.defaultSprintDays || 7,
         emailNotificationsEnabled: db.settings?.emailNotificationsEnabled !== false
     });
 });
@@ -51,7 +51,7 @@ sprintRouter.put('/settings', (req, res) => {
     writeDbSync(db, req);
     res.json({
         autoRolloverSprints: db.settings.autoRolloverSprints !== false,
-        defaultSprintDays: db.settings.defaultSprintDays || 14,
+        defaultSprintDays: db.settings.defaultSprintDays || 7,
         emailNotificationsEnabled: db.settings.emailNotificationsEnabled !== false
     });
 });

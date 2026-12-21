@@ -124,19 +124,22 @@
         modal.classList.add('open');
     };
 
-    // ── 3. User Notification & Capacity Preferences Modal ────
+    // ── 3. User Notification, Capacity & Sprint Cycle Preferences Modal ──
     window.showUserPreferencesModal = async function () {
         try {
-            const prefs = await API.getPreferences();
+            const [prefs, sprintCfg] = await Promise.all([
+                API.getPreferences(),
+                API.getSprintSettings().catch(() => ({ autoRolloverSprints: true, defaultSprintDays: 7, emailNotificationsEnabled: true }))
+            ]);
             const ep = prefs.emailPreferences || {};
             let modal = document.getElementById('userPrefsModal');
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'userPrefsModal';
                 modal.className = 'modal-overlay';
-                modal.innerHTML = `<div class="modal" style="max-width:520px;width:95%;">
+                modal.innerHTML = `<div class="modal" style="max-width:540px;width:95%;">
                     <div class="modal-header">
-                        <h2 class="modal-title">⚙️ Bildirim &amp; Kapasite Tercihleri</h2>
+                        <h2 class="modal-title">⚙️ Bildirim, Kapasite &amp; Sprint Döngü Ayarları</h2>
                         <button class="modal-close" onclick="document.getElementById('userPrefsModal').classList.remove('open')">✕</button>
                     </div>
                     <div class="modal-body" id="userPrefsModalBody"></div>
@@ -146,8 +149,34 @@
 
             const pushPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
             const pushLabel = pushPerm === 'granted' ? '✅ Masaüstü Bildirimleri Aktif' : '🔔 Masaüstü / Mobil Bildirimleri Aç';
+            const curDays = Number(sprintCfg.defaultSprintDays || 7);
 
             document.getElementById('userPrefsModalBody').innerHTML = `
+                <div style="margin-bottom:14px;padding:12px;border:1px solid rgba(79,70,229,0.28);background:rgba(79,70,229,0.06);border-radius:10px;">
+                    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">🔄 Sprint Döngü Ayarları (Hibrit: Linear / Jira)</div>
+                    <div class="form-row" style="gap:10px;margin-bottom:8px;">
+                        <div class="form-group" style="flex:1;margin-bottom:0;">
+                            <label class="form-label">Döngü Modu</label>
+                            <select id="prefSprintMode" class="form-select">
+                                <option value="auto" ${sprintCfg.autoRolloverSprints !== false ? 'selected' : ''}>⚡ Otomatik Devir (Süre dolunca kapat &amp; yenisini aç)</option>
+                                <option value="manual" ${sprintCfg.autoRolloverSprints === false ? 'selected' : ''}>✋ Manuel Kapatma (Kullanıcı kapatır)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:1;margin-bottom:0;">
+                            <label class="form-label">Varsayılan Süre</label>
+                            <select id="prefSprintDays" class="form-select">
+                                <option value="7" ${curDays === 7 ? 'selected' : ''}>7 Gün (Haftalık)</option>
+                                <option value="14" ${curDays === 14 ? 'selected' : ''}>14 Gün (2 Haftalık)</option>
+                                <option value="21" ${curDays === 21 ? 'selected' : ''}>21 Gün (3 Haftalık)</option>
+                                <option value="30" ${curDays === 30 ? 'selected' : ''}>30 Gün (Aylık)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:0;"><input type="checkbox" id="prefWsEmails" ${sprintCfg.emailNotificationsEnabled !== false ? 'checked' : ''}> Çalışma alanı e-posta bildirimleri aktif</label>
+                        <button type="button" class="btn btn-ghost btn-xs" onclick="window.runManualRolloverCheck && window.runManualRolloverCheck()" style="color:#4f46e5;font-weight:600;">⚡ Şimdi Kontrol Et</button>
+                    </div>
+                </div>
                 <div style="margin-bottom:14px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
                     <span style="font-size:13px;font-weight:600;">Tarayıcı Anlık Bildirimleri</span>
                     <button type="button" class="btn btn-ghost btn-sm" onclick="window.requestDesktopNotificationPermission && window.requestDesktopNotificationPermission()">${pushLabel}</button>
@@ -163,7 +192,7 @@
                 <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><input type="checkbox" id="prefComment" ${ep.onComment !== false ? 'checked' : ''}> Yorum eklendiğinde</label>
                 <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><input type="checkbox" id="prefSprint" ${ep.onSprintComplete !== false ? 'checked' : ''}> Sprint tamamlandığında / devredildiğinde</label>
                 <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px;"><input type="checkbox" id="prefDigest" ${ep.onWeeklyDigest !== false ? 'checked' : ''}> Haftalık yönetici özeti (Admin)</label>
-                <button type="button" class="btn btn-primary" style="width:100%;" onclick="window.saveUserPreferences()">Tercihleri Kaydet</button>
+                <button type="button" class="btn btn-primary" style="width:100%;" onclick="window.saveUserPreferences()">Tüm Ayarları Kaydet</button>
             `;
             modal.classList.add('open');
         } catch (err) {
@@ -171,21 +200,42 @@
         }
     };
 
+    window.runManualRolloverCheck = async function () {
+        try {
+            const res = await API.triggerSprintRolloverCheck();
+            if (res.rolledOverCount > 0) {
+                if (typeof showToast === 'function') showToast(`⚡ ${res.rolledOverCount} süresi dolan sprint kapatıldı ve yeni sprint başlatıldı!`, 'success');
+                if (typeof window.reloadAppData === 'function') await window.reloadAppData();
+            } else {
+                if (typeof showToast === 'function') showToast('Süresi dolmuş aktif sprint bulunmuyor.', 'info');
+            }
+        } catch (err) {
+            if (typeof showToast === 'function') showToast('Kontrol edilemedi: ' + (err.message || ''), 'error');
+        }
+    };
+
     window.saveUserPreferences = async function () {
         try {
-            await API.updatePreferences({
-                weeklyCapacityHours: Number(document.getElementById('prefWeeklyCap')?.value || 40),
-                emailPreferences: {
-                    onCardCreate: !!document.getElementById('prefCreate')?.checked,
-                    onCardMove: !!document.getElementById('prefMove')?.checked,
-                    onCardAssign: !!document.getElementById('prefAssign')?.checked,
-                    onComment: !!document.getElementById('prefComment')?.checked,
-                    onSprintComplete: !!document.getElementById('prefSprint')?.checked,
-                    onWeeklyDigest: !!document.getElementById('prefDigest')?.checked
-                }
-            });
+            await Promise.all([
+                API.updatePreferences({
+                    weeklyCapacityHours: Number(document.getElementById('prefWeeklyCap')?.value || 40),
+                    emailPreferences: {
+                        onCardCreate: !!document.getElementById('prefCreate')?.checked,
+                        onCardMove: !!document.getElementById('prefMove')?.checked,
+                        onCardAssign: !!document.getElementById('prefAssign')?.checked,
+                        onComment: !!document.getElementById('prefComment')?.checked,
+                        onSprintComplete: !!document.getElementById('prefSprint')?.checked,
+                        onWeeklyDigest: !!document.getElementById('prefDigest')?.checked
+                    }
+                }),
+                API.updateSprintSettings({
+                    autoRolloverSprints: document.getElementById('prefSprintMode')?.value !== 'manual',
+                    defaultSprintDays: Number(document.getElementById('prefSprintDays')?.value || 7),
+                    emailNotificationsEnabled: !!document.getElementById('prefWsEmails')?.checked
+                })
+            ]);
             document.getElementById('userPrefsModal')?.classList.remove('open');
-            if (typeof showToast === 'function') showToast('✅ Bildirim ve kapasite tercihleriniz kaydedildi', 'success');
+            if (typeof showToast === 'function') showToast('✅ Bildirim, kapasite ve sprint döngü ayarları kaydedildi', 'success');
         } catch (err) {
             if (typeof showToast === 'function') showToast('Kaydedilemedi: ' + (err.message || ''), 'error');
         }

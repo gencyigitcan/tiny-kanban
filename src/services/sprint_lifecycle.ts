@@ -185,7 +185,7 @@ function inferNextSprintName(sprints: Sprint[], closedSprint: Sprint): string {
 export function createNextPlannedSprint(db: DbSchema, closedSprint: Sprint): Sprint {
     const durationDays = db.settings?.defaultSprintDays && db.settings.defaultSprintDays > 0
         ? db.settings.defaultSprintDays
-        : 14;
+        : 7;
     const todayStr = new Date().toISOString().slice(0, 10);
     const startDate = closedSprint.endDate ? addDaysStr(closedSprint.endDate, 1) : todayStr;
     const effectiveStart = startDate < todayStr ? todayStr : startDate;
