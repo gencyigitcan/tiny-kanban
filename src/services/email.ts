@@ -232,6 +232,7 @@ export async function sendCardUpdatedEmail(params: {
     card: Card;
     actorName: string;
     changes: string[];
+    eventKey?: 'onCardMove' | 'onCardAssign' | 'onComment';
     tenantId?: string;
     extraEmails?: string[];
 }): Promise<EmailResult> {
@@ -242,14 +243,17 @@ export async function sendCardUpdatedEmail(params: {
         return { sent: false, reason: 'skipped' };
     }
 
+    const canSendTo = (email: string) =>
+        !params.eventKey || isEmailAllowedForRecipient(params.db, email, params.eventKey);
+
     const recipients = new Set<string>();
-    if (params.card.reporterEmail && params.card.reporterEmail.includes('@')) {
+    if (params.card.reporterEmail && params.card.reporterEmail.includes('@') && canSendTo(params.card.reporterEmail)) {
         recipients.add(params.card.reporterEmail);
     }
     const assigneeEmail = findUserEmail(params.db, params.card.assignee);
-    if (assigneeEmail) recipients.add(assigneeEmail);
+    if (assigneeEmail && canSendTo(assigneeEmail)) recipients.add(assigneeEmail);
     for (const extra of params.extraEmails || []) {
-        if (extra && extra.includes('@')) recipients.add(extra);
+        if (extra && extra.includes('@') && canSendTo(extra)) recipients.add(extra);
     }
 
     if (recipients.size === 0) return { sent: false, reason: 'no_recipients' };

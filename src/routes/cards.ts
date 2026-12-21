@@ -409,6 +409,7 @@ cardRouter.post('/:id/comments', (req, res) => {
         card,
         actorName: authorName,
         changes: [`Yeni yorum eklendi: "${textSnippet}"`],
+        eventKey: 'onComment',
         tenantId: req.tenantId
     }));
 
@@ -850,11 +851,17 @@ cardRouter.put('/:id', validate(updateCardSchema), asyncHandler(async (req, res)
     if (req.body.priority !== undefined && req.body.priority !== oldPriority) emailChanges.push(`Öncelik değişti: ${oldPriority} → ${req.body.priority}`);
     if (req.body.dueDate !== undefined && req.body.dueDate !== oldDue) emailChanges.push(`Bitiş tarihi güncellendi: ${req.body.dueDate || 'Kaldırıldı'}`);
     if (emailChanges.length > 0) {
+        const eventKey = (req.body.col && req.body.col !== oldCol)
+            ? 'onCardMove'
+            : (newAssignee !== undefined && newAssignee !== oldAssignee)
+                ? 'onCardAssign'
+                : undefined;
         dispatchBackgroundEmail(() => sendCardUpdatedEmail({
             db,
             card: currentCard,
             actorName: req.user?.name || 'Kullanıcı',
             changes: emailChanges,
+            eventKey,
             tenantId: req.tenantId
         }));
     }
