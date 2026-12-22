@@ -97,7 +97,7 @@ export async function sendEmailViaResend(params: {
         return { sent: false, reason: 'RESEND_API_KEY not configured' };
     }
 
-    const from = getEnvVar('RESEND_FROM_EMAIL') || 'Kanban <onboarding@resend.dev>';
+    const from = getEnvVar('RESEND_FROM_EMAIL') || 'Kanban <info@gencyigitcan.com>';
     const recipients = (Array.isArray(params.to) ? params.to : [params.to])
         .map(e => String(e || '').trim())
         .filter(e => e.includes('@') && !e.endsWith('.demo'));
