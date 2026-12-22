@@ -1051,10 +1051,19 @@ safeAddListener('worklogDesc', 'keydown', e => {
     }
 });
 
+let _isSavingCard = false;
 safeAddListener('cardSaveBtn', 'click', async () => {
+    if (_isSavingCard) return;
     const id = document.getElementById('editCardId').value;
     const title = document.getElementById('cardTitle').value.trim();
     if (!title) { showToast('Başlık boş olamaz', 'warn'); return; }
+    const saveBtn = document.getElementById('cardSaveBtn');
+    const origBtnText = saveBtn ? saveBtn.textContent : '';
+    _isSavingCard = true;
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Kaydediliyor…';
+    }
     const selectedLabels = [...document.querySelectorAll('#labelsGrid .label-chip.selected')].map(el => el.dataset.lid);
     const blockedBy = Array.from(document.querySelectorAll('#cardBlockedByContainer input[name="cardBlockedBy"]:checked')).map(cb => cb.value);
     
@@ -1116,6 +1125,12 @@ safeAddListener('cardSaveBtn', 'click', async () => {
     } catch (e) { 
         console.error(e);
         showToast('Kaydedilemedi', 'error'); 
+    } finally {
+        _isSavingCard = false;
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = origBtnText || 'Kaydet';
+        }
     }
 });
 
@@ -1143,10 +1158,12 @@ window.openCardDetail = openCardDetail;
 // ── Quick-add ─────────────────────────────────────────────
 document.querySelectorAll('.quick-add-input').forEach(input => {
     input.addEventListener('keydown', async e => {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || input.dataset.submitting === '1') return;
         const title = input.value.trim();
         const col = input.dataset.col;
         if (!title) return;
+        input.dataset.submitting = '1';
+        input.disabled = true;
         try {
             const activeSprint = (window.sprints || sprints || []).find(s => s.active);
             const currentFilterSprint = document.getElementById('filterSprint')?.value;
@@ -1157,11 +1174,15 @@ document.querySelectorAll('.quick-add-input').forEach(input => {
                 sprintId = activeSprint.id;
             }
             const card = await API.addCard({ title, col, sprintId });
-            cards.push(card);
+            if (!cards.some(c => c.id === card.id)) cards.push(card);
             input.value = '';
             renderAll();
             showToast('Ticket başarıyla eklendi ✓');
         } catch { showToast('Eklenemedi', 'error'); }
+        finally {
+            input.dataset.submitting = '0';
+            input.disabled = false;
+        }
     });
 });
 

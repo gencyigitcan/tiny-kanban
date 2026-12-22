@@ -556,6 +556,22 @@ cardRouter.post('/', validate(createCardSchema), (req, res) => {
         }
     }
 
+    // Idempotency guard: prevent accidental double-submit duplicates within 10 seconds
+    const nowMs = Date.now();
+    const targetCol = body.col ?? 'todo';
+    const targetSprint = body.sprintId ?? null;
+    const recentDup = db.cards.find(c =>
+        c.title === body.title &&
+        c.col === targetCol &&
+        (c.sprintId ?? null) === targetSprint &&
+        (c.reporterId ?? '') === (req.user?.id ?? '') &&
+        (nowMs - c.createdAt) < 10_000
+    );
+    if (recentDup) {
+        res.status(200).json(recentDup);
+        return;
+    }
+
     db.taskCounter = (db.taskCounter ?? 0) + 1;
     const key = `TK-${db.taskCounter}`;
     const card: Card = {
