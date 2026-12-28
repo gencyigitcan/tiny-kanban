@@ -907,8 +907,34 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-danger btn-sm" id="deleteCardBtn" style="margin-right:auto">🗑
                     Sil</button>
-                <button type="button" class="btn btn-secondary" id="cardCancelBtn">İptal</button>
+                <button type="button" class="btn btn-sm" id="cancelTicketBtn" onclick="window.openCancelCardModal && window.openCancelCardModal()" style="display:none;background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.45);font-weight:600;">🚫 Bileti İptal Et</button>
+                <button type="button" class="btn btn-secondary" id="cardCancelBtn">Kapat</button>
                 <button type="button" class="btn btn-primary" id="cardSaveBtn">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     CANCEL TICKET MODAL (Mandatory min 50-char reason)
+     ============================================================ -->
+    <div class="modal-overlay" id="cancelCardModal">
+        <div class="modal" style="max-width:500px;">
+            <div class="modal-header">
+                <h2 class="modal-title">🚫 Bileti İptal Et</h2>
+                <button class="modal-close" type="button" onclick="closeModal('cancelCardModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="cancelCardModalSummary" style="margin:0 0 10px;font-size:13px;color:var(--text-secondary);"></p>
+                <label class="form-label" for="cancelCardReasonInput">İptal Nedeni <span style="color:var(--danger)">*</span> (en az 50 karakter)</label>
+                <textarea class="form-textarea" id="cancelCardReasonInput" rows="4" maxlength="2000" placeholder="Bu biletin neden iptal edildiğini açık ve detaylı bir şekilde yazın (minimum 50 karakter)…" style="width:100%;"></textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;">
+                    <span id="cancelReasonHint" style="color:var(--danger);">En az 50 karakter yazmalısınız.</span>
+                    <span id="cancelReasonCounter" style="font-weight:700;color:var(--text-muted);">0 / 50</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('cancelCardModal')">Vazgeç</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmCancelCard" disabled onclick="window.confirmCancelCard && window.confirmCancelCard()">🚫 İptali Onayla</button>
             </div>
         </div>
     </div>

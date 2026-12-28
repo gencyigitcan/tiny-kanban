@@ -84,6 +84,13 @@ const API = {
     async deleteCard(id) {
         return await request(`/api/cards/${id}`, { method: 'DELETE' });
     },
+    async cancelCard(id, reason) {
+        return await request(`/api/cards/${encodeURIComponent(id)}/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+        });
+    },
     async recordCardView(id) {
         try {
             return await request(`/api/cards/${id}/view`, { method: 'POST' });

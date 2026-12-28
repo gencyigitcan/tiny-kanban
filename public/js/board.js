@@ -229,6 +229,7 @@ function cardHTML(card, epics = [], readonly = false) {
         ${card.assignee ? `<span class="card-assignee"><span class="assignee-avatar" style="background:${getAssigneeColor(card.assignee)}" title="${escHtml(card.assignee)}">${escHtml(initials(card.assignee))}</span>${escHtml(card.assignee)}</span>` : '<span class="card-assignee unassigned" style="color:var(--text-muted);font-size:11px;">👤 Atanmamış</span>'}
         ${dueBadge(card.dueDate)}
         ${formatSlaBadge(card)}
+        ${card.cancelled ? `<span style="font-size:10.5px;background:rgba(239,68,68,0.14);color:#dc2626;padding:1px 6px;border-radius:4px;font-weight:700;display:inline-flex;align-items:center;gap:3px;" title="İptal Nedeni: ${escHtml(card.cancelReason || '')}">🚫 İPTAL</span>` : ''}
         ${card.recurrence?.interval ? `<span class="badge-recurring" style="font-size:10.5px;background:rgba(99,102,241,0.12);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:600;display:inline-flex;align-items:center;gap:3px;" title="Tekrarlayan Görev (${card.recurrence.interval})">🔄 ${card.recurrence.interval}</span>` : ''}
         ${depBadge}
       </div>
@@ -1679,8 +1680,9 @@ function openCompleteSprintModal(sprintId) {
   const incCountEl = document.getElementById('csIncompleteCount');
   if (incCountEl) incCountEl.textContent = incompleteCards.length;
 
-  // Enforce assignee & spent effort ONLY for completed (Done) cards before allowing manual sprint close
+  // Enforce assignee & spent effort ONLY for completed (Done), non-cancelled cards before allowing manual sprint close
   const missingMetaCards = doneCards.filter(c => {
+    if (c.cancelled) return false;
     const noAssignee = !c.assignee || !String(c.assignee).trim();
     const noWorklogs = !Array.isArray(c.worklogs) || c.worklogs.length === 0;
     const noEffort = (c.spentEffort === null || c.spentEffort === undefined || Number(c.spentEffort) <= 0) && noWorklogs;

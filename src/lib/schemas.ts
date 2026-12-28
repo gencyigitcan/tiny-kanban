@@ -105,6 +105,13 @@ export const updateCardSchema = z.object({
     }).nullable().optional(),
 });
 
+export const cancelCardSchema = z.object({
+    reason: z.string()
+        .trim()
+        .min(50, 'İptal nedeni en az 50 karakter olmalıdır')
+        .max(2000, 'İptal nedeni en fazla 2000 karakter olabilir')
+});
+
 export const createTemplateSchema = z.object({
     name: z.string().min(1, 'Şablon adı boş olamaz').max(100).trim(),
     description: z.string().max(500).optional(),

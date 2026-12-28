@@ -100,6 +100,10 @@ export interface Card {
     slaDueAt?: number | null;
     slaCompletedAt?: number | null;
     slaBreached?: boolean;
+    cancelled?: boolean;
+    cancelReason?: string | null;
+    cancelledAt?: number | null;
+    cancelledBy?: { id: string; name: string; username: string } | null;
     recurrence?: {
         interval: 'daily' | 'weekly' | 'monthly';
         nextRunAt?: number | null;
@@ -290,6 +294,7 @@ export type ActivityAction =
     | 'CARD_CREATE'
     | 'CARD_UPDATE'
     | 'CARD_DELETE'
+    | 'CARD_CANCEL'
     | 'CARD_MOVE'
     | 'CARD_VIEW'
     | 'CARD_COMMENT'

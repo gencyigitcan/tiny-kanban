@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { readDb, writeDbSync, uid, logActivity, getEnvironment, getTenantIndex } from '../lib/db.js';
 import { validate } from '../middleware/validate.js';
 import { NotFoundError, AppError, asyncHandler } from '../middleware/error.js';
-import { createCardSchema, updateCardSchema, createWorklogSchema } from '../lib/schemas.js';
+import { createCardSchema, updateCardSchema, createWorklogSchema, cancelCardSchema } from '../lib/schemas.js';
 import { executeAutomations } from '../lib/automations_engine.js';
 import { dispatchBackgroundEmail, sendCardCreatedEmail, sendCardUpdatedEmail } from '../services/email.js';
 import { broadcastWorkspaceEvent } from '../agents/broadcaster.js';
@@ -886,6 +886,70 @@ cardRouter.put('/:id', validate(updateCardSchema), asyncHandler(async (req, res)
 
     res.json(db.cards[idx]);
 }));
+
+/** POST /api/cards/:id/cancel — Cancel a card with mandatory min-50-char reason */
+cardRouter.post('/:id/cancel', validate(cancelCardSchema), (req, res) => {
+    const db = readDb(req);
+    const card = db.cards.find(c => c.id === req.params.id);
+    if (!card) throw new NotFoundError('Card not found');
+
+    const reason = String(req.body.reason || '').trim();
+    if (reason.length < 50) {
+        throw new AppError('İptal nedeni en az 50 karakter olmalıdır', 400);
+    }
+
+    const actor = req.user ? {
+        id: req.user.id,
+        name: req.user.name,
+        username: req.user.username
+    } : { id: 'unknown', name: 'Kullanıcı', username: 'unknown' };
+
+    const now = Date.now();
+    card.cancelled = true;
+    card.cancelReason = reason;
+    card.cancelledAt = now;
+    card.cancelledBy = actor;
+    card.updatedAt = now;
+
+    card.activity = card.activity || [];
+    card.activity.push({
+        id: uid(),
+        userId: actor.id,
+        username: actor.username,
+        name: actor.name,
+        action: 'CARD_CANCEL',
+        details: `Bilet iptal edildi. Neden: ${reason}`,
+        createdAt: now
+    });
+
+    writeDbSync(db, req);
+
+    logActivity({
+        userId: actor.id,
+        username: actor.username,
+        name: actor.name,
+        userRole: req.user?.role || 'user',
+        action: 'CARD_CANCEL',
+        entityType: 'card',
+        entityId: card.id,
+        details: `'${card.title}' (${card.key}) bileti iptal edildi. Neden: ${reason}`,
+        workspaceId: req.tenantId || 'personal',
+        environment: req.environment || getEnvironment(req)
+    }, req);
+
+    dispatchBackgroundEmail(() => sendCardUpdatedEmail({
+        db,
+        card,
+        actorName: actor.name,
+        changes: [`Bilet iptal edildi.`, `İptal Nedeni: ${reason}`],
+        eventKey: 'onCardMove',
+        tenantId: req.tenantId
+    }));
+
+    broadcastWorkspaceEvent('card_updated', { cardId: card.id, key: card.key }, req.tenantId);
+
+    res.json(card);
+});
 
 /** DELETE /api/cards/:id */
 cardRouter.delete('/:id', (req, res) => {

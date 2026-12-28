@@ -586,6 +586,31 @@ function openCardDetail(id, defaultCol) {
     switchCardSubTab('comments');
 
     document.getElementById('deleteCardBtn').style.display = id ? 'inline-flex' : 'none';
+    const cancelTktBtn = document.getElementById('cancelTicketBtn');
+    if (cancelTktBtn) cancelTktBtn.style.display = (id && !card?.cancelled) ? 'inline-flex' : 'none';
+
+    let cancelledBanner = document.getElementById('cardCancelledBanner');
+    if (!cancelledBanner) {
+        const modalBody = document.querySelector('#cardModal .modal-body');
+        if (modalBody) {
+            cancelledBanner = document.createElement('div');
+            cancelledBanner.id = 'cardCancelledBanner';
+            cancelledBanner.style.cssText = 'display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.38);color:#991b1b;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;';
+            modalBody.insertBefore(cancelledBanner, modalBody.firstChild);
+        }
+    }
+    if (cancelledBanner) {
+        if (card?.cancelled) {
+            const whenStr = card.cancelledAt ? new Date(card.cancelledAt).toLocaleString('tr-TR') : '';
+            const whoStr = card.cancelledBy?.name || 'Kullanıcı';
+            cancelledBanner.innerHTML = `<strong>🚫 Bu bilet iptal edildi</strong> · ${escHtml(whoStr)}${whenStr ? ' (' + escHtml(whenStr) + ')' : ''}<div style="margin-top:4px;"><strong>Neden:</strong> ${escHtml(card.cancelReason || '-')}</div>`;
+            cancelledBanner.style.display = 'block';
+        } else {
+            cancelledBanner.style.display = 'none';
+            cancelledBanner.innerHTML = '';
+        }
+    }
+
     document.getElementById('newSubtask').value = '';
     document.getElementById('newComment').value = '';
     openModal('cardModal');
@@ -1133,6 +1158,73 @@ safeAddListener('cardSaveBtn', 'click', async () => {
         }
     }
 });
+
+window.openCancelCardModal = function () {
+    const id = document.getElementById('editCardId')?.value;
+    if (!id) return;
+    const card = cards.find(c => c.id === id);
+    const summaryEl = document.getElementById('cancelCardModalSummary');
+    if (summaryEl) {
+        summaryEl.innerHTML = `<strong>${escHtml(card?.key || '')}</strong> — ${escHtml(card?.title || '')} biletini iptal etmek üzeresiniz. İptal edilen biletler silinmez; denetim kaydında ve kart üzerinde iptal nedeni görünür.`;
+    }
+    const inp = document.getElementById('cancelCardReasonInput');
+    if (inp) {
+        inp.value = '';
+        updateCancelReasonCounter();
+    }
+    openModal('cancelCardModal');
+    setTimeout(() => inp?.focus(), 50);
+};
+
+function updateCancelReasonCounter() {
+    const inp = document.getElementById('cancelCardReasonInput');
+    const counter = document.getElementById('cancelReasonCounter');
+    const hint = document.getElementById('cancelReasonHint');
+    const btn = document.getElementById('btnConfirmCancelCard');
+    const len = (inp?.value || '').trim().length;
+    if (counter) {
+        counter.textContent = `${len} / 50`;
+        counter.style.color = len >= 50 ? '#10b981' : '#dc2626';
+    }
+    if (hint) {
+        hint.textContent = len >= 50 ? '✓ İptal nedeni yeterli uzunlukta.' : `En az ${50 - len} karakter daha yazmalısınız.`;
+        hint.style.color = len >= 50 ? '#10b981' : '#dc2626';
+    }
+    if (btn) btn.disabled = len < 50;
+}
+safeAddListener('cancelCardReasonInput', 'input', updateCancelReasonCounter);
+
+window.confirmCancelCard = async function () {
+    const id = document.getElementById('editCardId')?.value;
+    const inp = document.getElementById('cancelCardReasonInput');
+    const btn = document.getElementById('btnConfirmCancelCard');
+    const reason = (inp?.value || '').trim();
+    if (!id) return;
+    if (reason.length < 50) {
+        showToast('İptal nedeni en az 50 karakter olmalıdır.', 'warn');
+        return;
+    }
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'İptal ediliyor…';
+    }
+    try {
+        const updated = await API.cancelCard(id, reason);
+        const idx = cards.findIndex(c => c.id === id);
+        if (idx !== -1) cards[idx] = updated;
+        closeModal('cancelCardModal');
+        closeModal('cardModal');
+        renderAll();
+        showToast(`🚫 ${updated.key || 'Bilet'} iptal edildi.`, 'info');
+    } catch (e) {
+        showToast(e.message || 'Bilet iptal edilemedi', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '🚫 İptali Onayla';
+        }
+    }
+};
 
 safeAddListener('deleteCardBtn', 'click', async () => {
     const id = document.getElementById('editCardId').value;

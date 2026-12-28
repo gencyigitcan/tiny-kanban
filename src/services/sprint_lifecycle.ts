@@ -35,9 +35,9 @@ export function findSprintIncompleteMetadata(sprintId: string, cards: Card[], co
     affectedCards: SprintMissingMetadataItem[];
     hasIssues: boolean;
 } {
-    // Only completed (Done) cards require assignee and spent effort before closing a sprint.
-    // Incomplete cards rolling over to backlog/next sprint may legitimately have 0 effort.
-    const sprintCards = (cards || []).filter(c => c.sprintId === sprintId && isCardInDoneColumn(c.col, columns));
+    // Only completed (Done), non-cancelled cards require assignee and spent effort before closing a sprint.
+    // Incomplete or cancelled cards do not block sprint close.
+    const sprintCards = (cards || []).filter(c => c.sprintId === sprintId && !c.cancelled && isCardInDoneColumn(c.col, columns));
     const missingEffortCards: SprintMissingMetadataItem[] = [];
     const unassignedCards: SprintMissingMetadataItem[] = [];
     const affectedCards: SprintMissingMetadataItem[] = [];
