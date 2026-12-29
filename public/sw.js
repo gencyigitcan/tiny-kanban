@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kanban-shell-v3';
+const CACHE_NAME = 'kanban-shell-v4';
 const SHELL_ASSETS = [
   '/',
   '/board',
