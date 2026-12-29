@@ -1,0 +1,767 @@
+/* ============================================================
+   KANBAN 2027 — OBSIDIAN GLASS DESIGN SYSTEM
+   Linear / Raycast / Apple 2027 Aesthetic
+   Single unified language across Landing, Board, Portal & Auth
+   Accent: Indigo (#6366f1) -> Electric Cyan (#0ea5e9)
+   Density: Airy & Focused (Ferah & Odakli)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* ── Obsidian Canvas & Layered Surfaces ── */
+  --bg: #070a12;
+  --bg-canvas: #06090f;
+  --surface: #0e1320;
+  --surface-2: #141b2d;
+  --surface-3: #1b243b;
+  --surface-glass: rgba(14, 19, 32, 0.76);
+  --surface-elevated: rgba(20, 27, 45, 0.88);
+  --surface-hover: rgba(255, 255, 255, 0.045);
+
+  /* ── Crisp 1px Hairline Borders ── */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.055);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --border-accent: rgba(99, 102, 241, 0.42);
+
+  /* ── High-Contrast Typography Tiers ── */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* ── Brand Accent: Indigo -> Electric Cyan ── */
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-cyan: #0ea5e9;
+  --accent-bg: rgba(99, 102, 241, 0.14);
+  --accent-grad: linear-gradient(135deg, #6366f1 0%, #4f46e5 48%, #0ea5e9 100%);
+  --accent-glow: 0 0 24px rgba(99, 102, 241, 0.28);
+
+  /* ── Semantic Colors (Tuned for Dark Obsidian) ── */
+  --danger: #f43f5e;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --pri-high: #fb7185;
+  --pri-high-bg: rgba(244, 63, 94, 0.14);
+  --pri-med: #fbbf24;
+  --pri-med-bg: rgba(245, 158, 11, 0.14);
+  --pri-low: #34d399;
+  --pri-low-bg: rgba(16, 185, 129, 0.14);
+
+  --col-todo-hdr: #cbd5e1;
+  --col-doing-hdr: #38bdf8;
+  --col-done-hdr: #34d399;
+
+  /* ── Radii & Atmospheric Shadows ── */
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-lg: 0 24px 60px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-heading: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  color-scheme: dark;
+}
+
+/* ── Global Canvas & Ambient Glow ── */
+html,
+body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-body) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(99, 102, 241, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 85% 0%, rgba(14, 165, 233, 0.10), transparent 55%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Sleek Dark Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.34);
+}
+
+/* ── 2027 Thin-Stroke Vector Icon System ── */
+.kb-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+  color: currentColor;
+  stroke: currentColor;
+}
+.kb-ico svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ============================================================
+   1. GLOBAL TOPBAR — SLIM OBSIDIAN GLASS COMMAND BAR
+   ============================================================ */
+.jira-global-nav {
+  background: rgba(7, 10, 18, 0.82) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.6) !important;
+  color: var(--text-primary) !important;
+  height: 54px;
+  min-height: 54px;
+}
+
+.jira-brand {
+  border-right: 1px solid var(--border) !important;
+  font-family: var(--font-heading) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+.jira-brand-title {
+  background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.jira-app-switcher,
+.jira-sidebar-toggle-btn,
+.jira-nav-menu-btn {
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+  transition: var(--transition) !important;
+}
+.jira-app-switcher:hover,
+.jira-sidebar-toggle-btn:hover,
+.jira-nav-menu-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.jira-create-btn,
+#addCardBtn {
+  background: var(--accent-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: 0 4px 16px -4px rgba(99, 102, 241, 0.55) !important;
+  font-weight: 600 !important;
+  transition: var(--transition) !important;
+}
+.jira-create-btn:hover,
+#addCardBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -4px rgba(14, 165, 233, 0.5) !important;
+}
+
+/* Search Input in Topbar */
+.jira-search-wrap,
+.jira-global-search {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text-primary) !important;
+}
+.jira-search-wrap:focus-within,
+.jira-global-search:focus {
+  border-color: var(--border-accent) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18) !important;
+  background: rgba(14, 19, 32, 0.92) !important;
+}
+.jira-search-wrap input,
+.jira-global-search input,
+#searchInput {
+  color: var(--text-primary) !important;
+  background: transparent !important;
+}
+.jira-search-wrap input::placeholder,
+#searchInput::placeholder {
+  color: var(--text-muted) !important;
+}
+
+.jira-icon-btn,
+.notif-btn {
+  color: var(--text-secondary) !important;
+  background: transparent !important;
+  border-radius: var(--radius-sm) !important;
+}
+.jira-icon-btn:hover,
+.notif-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.jira-avatar-btn {
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+}
+
+/* Dropdowns & Popovers */
+.jira-nav-dropdown,
+.jira-user-dropdown,
+.notif-dropdown {
+  background: rgba(14, 19, 32, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid var(--border-hover) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-lg) !important;
+  color: var(--text-primary) !important;
+}
+.jira-dropdown-header {
+  color: var(--text-muted) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+.jira-dropdown-item {
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.jira-dropdown-item:hover,
+.jira-dropdown-item.active {
+  background: rgba(99, 102, 241, 0.14) !important;
+  color: #ffffff !important;
+}
+.jira-dropdown-divider {
+  background: var(--border) !important;
+}
+.jira-user-info-box {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.jira-user-name {
+  color: #f8fafc !important;
+}
+.jira-user-role {
+  color: var(--text-muted) !important;
+}
+
+/* ============================================================
+   2. SIDEBAR — ULTRA-CLEAN TRANSLUCENT RAIL
+   ============================================================ */
+.app-sidebar {
+  background: rgba(9, 13, 22, 0.85) !important;
+  border-right: 1px solid var(--border) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.sidebar-header {
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+.sidebar-project-name {
+  font-family: var(--font-heading) !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+.sidebar-project-sub {
+  color: var(--text-muted) !important;
+}
+.sidebar-section-title {
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em !important;
+  margin-top: 14px;
+}
+.app-sidebar .sidebar-nav .view-tab {
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  transition: var(--transition) !important;
+  border: 1px solid transparent !important;
+  margin: 1px 0 !important;
+}
+.app-sidebar .sidebar-nav .view-tab:hover {
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: #f1f5f9 !important;
+}
+.app-sidebar .sidebar-nav .view-tab.active {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.2), rgba(14, 165, 233, 0.08)) !important;
+  color: #e0e7ff !important;
+  border-color: rgba(99, 102, 241, 0.28) !important;
+  font-weight: 600 !important;
+}
+
+/* ============================================================
+   3. SUBHEADER, VIEW TABS & QUICK FILTERS (AIRY & FOCUSED)
+   ============================================================ */
+.app-main {
+  background: transparent !important;
+}
+.jira-subnav-header {
+  background: rgba(7, 10, 18, 0.55) !important;
+  border-bottom: 1px solid var(--border) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 14px 24px 0 !important;
+}
+.bc-part {
+  color: var(--text-muted) !important;
+}
+.bc-sep {
+  color: rgba(148, 163, 184, 0.35) !important;
+}
+.bc-current {
+  font-family: var(--font-heading) !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+}
+.jira-demo-pill {
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(14, 165, 233, 0.28) !important;
+}
+.jira-sprint-badge {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  border-radius: 999px !important;
+  padding: 4px 11px !important;
+}
+
+.jira-view-tabs-bar {
+  gap: 6px !important;
+  margin-top: 10px !important;
+}
+.jira-view-tab {
+  color: var(--text-secondary) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 9px 12px !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 6px 6px 0 0 !important;
+  transition: var(--transition) !important;
+}
+.jira-view-tab:hover {
+  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+.jira-view-tab.active {
+  color: #ffffff !important;
+  border-bottom-color: #6366f1 !important;
+  font-weight: 600 !important;
+}
+
+.jira-quick-filters-bar {
+  background: rgba(7, 10, 18, 0.35) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding: 10px 24px !important;
+}
+.jira-quick-pill {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  border-radius: 999px !important;
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+  transition: var(--transition) !important;
+}
+.jira-quick-pill:hover {
+  border-color: var(--border-hover) !important;
+  color: #f8fafc !important;
+}
+.jira-quick-pill.active {
+  background: rgba(99, 102, 241, 0.18) !important;
+  border-color: var(--border-accent) !important;
+  color: #c7d2fe !important;
+}
+.jira-filter-select {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.jira-filter-select:hover,
+.jira-filter-select:focus {
+  border-color: var(--border-accent) !important;
+  color: #f8fafc !important;
+  background: var(--surface) !important;
+}
+.jira-filter-select option {
+  background: #0e1320;
+  color: #f1f5f9;
+}
+
+/* ============================================================
+   4. KANBAN BOARD — AIRY OBSIDIAN COLUMNS & FLOATING CARDS
+   ============================================================ */
+.board-wrap {
+  padding: 20px 24px 32px !important;
+  gap: 18px !important;
+  background: transparent !important;
+}
+
+.column {
+  background: rgba(14, 19, 32, 0.56) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm) !important;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.column:hover {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.column.drag-over {
+  border-color: rgba(99, 102, 241, 0.55) !important;
+  background: rgba(99, 102, 241, 0.08) !important;
+}
+
+.col-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding: 14px 16px 12px !important;
+}
+.col-title {
+  font-family: var(--font-heading) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--text-primary) !important;
+}
+.col-count {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+/* Task Cards — Linear-style clean hierarchy */
+.card {
+  background: linear-gradient(180deg, rgba(22, 29, 48, 0.92) 0%, rgba(16, 22, 37, 0.92) 100%) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.045) !important;
+  padding: 14px 15px !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.38) !important;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.14) !important;
+}
+.card-title {
+  color: #f8fafc !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  line-height: 1.42 !important;
+  letter-spacing: -0.008em;
+}
+.card-desc {
+  color: var(--text-secondary) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.card-key-badge,
+.backlog-key {
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #94a3b8 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 5px !important;
+}
+.backlog-key {
+  color: #818cf8 !important;
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-color: rgba(99, 102, 241, 0.22) !important;
+  padding: 1px 6px;
+}
+
+.effort-badge.effort-ok {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+  font-family: var(--font-mono) !important;
+}
+.effort-badge.effort-over {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #fb7185 !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
+  font-family: var(--font-mono) !important;
+}
+.effort-progress-track {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.add-card-btn,
+.quick-add-btn {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.12) !important;
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.add-card-btn:hover,
+.quick-add-btn:hover {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-color: var(--border-accent) !important;
+  color: #e0e7ff !important;
+}
+
+/* ============================================================
+   5. BUTTONS, INPUTS, MODALS & GLASS SHEETS
+   ============================================================ */
+.btn {
+  border-radius: var(--radius-sm) !important;
+  font-weight: 600 !important;
+  transition: var(--transition) !important;
+}
+.btn-primary {
+  background: var(--accent-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.5) !important;
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border) !important;
+}
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: var(--border-hover) !important;
+}
+.btn-success {
+  background: linear-gradient(135deg, #059669, #10b981) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.btn-danger {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(244, 63, 94, 0.3) !important;
+}
+.btn-danger:hover {
+  background: #e11d48 !important;
+  color: #ffffff !important;
+}
+.btn-ghost {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+textarea,
+select,
+.form-control,
+.form-input,
+.form-select {
+  background: rgba(8, 12, 22, 0.85) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
+  border-radius: var(--radius-sm) !important;
+}
+input:focus,
+textarea:focus,
+select:focus,
+.form-control:focus,
+.form-input:focus {
+  border-color: var(--border-accent) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18) !important;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* Modals */
+.modal-overlay {
+  background: rgba(3, 6, 12, 0.72) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.modal,
+.auth-card,
+.auth-modal-card {
+  background: linear-gradient(180deg, #111726 0%, #0b0f1b 100%) !important;
+  border: 1px solid var(--border-hover) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+  color: var(--text-primary) !important;
+}
+.modal-header {
+  background: rgba(17, 23, 38, 0.92) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.modal-title {
+  font-family: var(--font-heading) !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+}
+.modal-close {
+  color: var(--text-secondary) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.modal-close:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+.modal-footer {
+  background: rgba(11, 15, 27, 0.95) !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+/* ============================================================
+   6. LIST, BACKLOG, REPORTS, DASHBOARD, MANAGER & AUDIT VIEWS
+   ============================================================ */
+.reports-card,
+.manager-kpi-card,
+.manager-card,
+.manager-quick-add,
+.dash-card,
+.my-tasks-summary-card,
+.my-tasks-column,
+.backlog-sprint-card,
+.audit-filter-bar,
+.audit-table-wrap,
+.list-table-wrap {
+  background: rgba(14, 19, 32, 0.72) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-sm) !important;
+  color: var(--text-primary) !important;
+}
+.reports-table th,
+.list-table th,
+.audit-table th {
+  background: rgba(255, 255, 255, 0.025) !important;
+  color: var(--text-muted) !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.reports-table td,
+.list-table td,
+.audit-table td {
+  border-bottom: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+.reports-table tr:hover td,
+.list-table tr:hover td,
+.audit-table tr:hover td,
+.backlog-row:hover {
+  background: rgba(99, 102, 241, 0.06) !important;
+}
+.backlog-row {
+  background: rgba(18, 24, 40, 0.65) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
+}
+
+.deviation-positive {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #34d399 !important;
+}
+.deviation-negative {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #fb7185 !important;
+}
+.deviation-zero {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--text-secondary) !important;
+}
+
+/* ============================================================
+   7. MOBILE BOTTOM NAVIGATION BAR — OBSIDIAN GLASS (iPhone 13 / 18 Pro)
+   ============================================================ */
+@media (max-width: 768px) {
+  .jira-global-nav {
+    background: rgba(6, 9, 15, 0.88) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  .mobile-bottom-nav {
+    background: rgba(8, 12, 22, 0.88) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  .mobile-nav-item {
+    color: #64748b !important;
+  }
+
+  .mobile-nav-item.active {
+    color: #818cf8 !important;
+  }
+
+  .mobile-nav-create .m-create-circle {
+    background: var(--accent-grad) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.52) !important;
+  }
+
+  .modal-header {
+    background: rgba(17, 23, 38, 0.96) !important;
+  }
+}
+
+/* ============================================================
+   8. TOASTS, BADGES & CANCELLED BANNER
+   ============================================================ */
+.toast {
+  background: rgba(15, 23, 42, 0.94) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hover) !important;
+  color: #f8fafc !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+.card-cancelled-badge {
+  background: rgba(244, 63, 94, 0.16) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(244, 63, 94, 0.32) !important;
+}

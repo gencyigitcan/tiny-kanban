@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kanban-shell-v2';
+const CACHE_NAME = 'kanban-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/board',
@@ -10,7 +10,9 @@ const SHELL_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/css/style.css',
-  '/css/landing.css'
+  '/css/theme-2027.css',
+  '/css/landing.css',
+  '/js/icons-2027.js'
 ];
 
 self.addEventListener('install', (event) => {
