@@ -3,13 +3,19 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Kanban – Kurumsal Çevik Proje Yönetimi</title>
     <meta name="description" content="Kanban çalışma alanı panosu, sprint yönetimi, efor takibi ve AI Copilot.">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#0052cc">
+    <meta name="theme-color" content="#0747a6">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kanban">
+    <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
@@ -273,6 +279,7 @@
                 </button>
             </nav>
         </aside>
+        <div class="mobile-sidebar-backdrop" id="mobileSidebarBackdrop"></div>
 
         <!-- MAIN APP CONTENT AREA -->
         <div class="app-main">
@@ -1689,6 +1696,29 @@
             </div>
         </div>
     </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (iPhone 13 / 18 Pro) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobil Navigasyon">
+        <button type="button" class="mobile-nav-item view-tab active" data-view="board">
+            <span class="m-icon">📋</span>
+            <span class="m-label">Pano</span>
+        </button>
+        <button type="button" class="mobile-nav-item view-tab" data-view="list">
+            <span class="m-icon">☰</span>
+            <span class="m-label">Liste</span>
+        </button>
+        <button type="button" class="mobile-nav-item mobile-nav-create" id="mobileQuickCreateBtn" aria-label="Yeni Bilet Oluştur">
+            <span class="m-create-circle">＋</span>
+        </button>
+        <button type="button" class="mobile-nav-item view-tab" data-view="my-tasks">
+            <span class="m-icon">👤</span>
+            <span class="m-label">İşlerim</span>
+        </button>
+        <button type="button" class="mobile-nav-item" id="mobileMenuOpenBtn" aria-label="Menüyü Aç">
+            <span class="m-icon">⋯</span>
+            <span class="m-label">Menü</span>
+        </button>
+    </nav>
 
     <script src="/js/api.js"></script>
     <script src="/js/board.js"></script>

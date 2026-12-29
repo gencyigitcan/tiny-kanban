@@ -1297,3 +1297,73 @@ footer.apple-footer {
         gap: 24px;
     }
 }
+
+/* ============================================================
+   IPHONE 13 / 18 PRO & SAFE-AREA ENHANCEMENTS
+   ============================================================ */
+html {
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navbar {
+    padding-top: env(safe-area-inset-top);
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+}
+
+@media (max-width: 480px) {
+    .hero-section {
+        padding-top: calc(88px + env(safe-area-inset-top));
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+        padding-bottom: 40px;
+    }
+    .hero-title {
+        font-size: 28px;
+        line-height: 1.18;
+    }
+    .hero-subtitle {
+        font-size: 14px;
+    }
+    .hero-cta-group,
+    .hero-actions {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+    }
+    .hero-cta-group a,
+    .hero-cta-group button,
+    .hero-actions a,
+    .hero-actions button {
+        width: 100%;
+        justify-content: center;
+        min-height: 46px;
+    }
+    .nav-actions {
+        gap: 6px;
+    }
+    .nav-actions a,
+    .nav-actions button {
+        padding: 8px 10px;
+        font-size: 12.5px;
+        min-height: 36px;
+        white-space: nowrap;
+    }
+    .live-demo-frame,
+    .demo-section,
+    .features-section,
+    .gateway-section,
+    .footer {
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+    }
+    input, select, textarea {
+        font-size: 16px;
+    }
+}

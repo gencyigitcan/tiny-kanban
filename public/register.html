@@ -2,23 +2,35 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Kanban – Kayıt Ol ve Erişim Talep Et</title>
     <meta name="description" content="Kanban panosuna üye olun veya yeni çalışma alanı açın. Super Admin onaylı güvenli erişim.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kanban">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .register-page {
-            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 32px 16px;
+            padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
             background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        }
+        @media (max-width: 480px) {
+            .register-container { padding: 26px 20px; border-radius: 14px; }
+            .register-container input { font-size: 16px; min-height: 44px; }
+            .register-container button[type="submit"] { min-height: 46px; font-size: 15px; }
         }
         .register-container {
             width: 100%;
@@ -298,6 +310,9 @@
                 submitBtn.textContent = 'Kayıt Ol ve Onaya Gönder';
             }
         });
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
     </script>
 </body>
 </html>

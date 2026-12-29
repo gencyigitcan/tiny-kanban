@@ -3304,22 +3304,79 @@ document.querySelectorAll('.view-tab').forEach(btn => {
     });
 });
 
-// Sidebar Toggle Handler
+// Sidebar Toggle Handler (Desktop collapse + Mobile slide-over drawer)
 const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
 const appSidebar = document.getElementById('appSidebar');
+const mobileSidebarBackdrop = document.getElementById('mobileSidebarBackdrop');
+const mobileMenuOpenBtn = document.getElementById('mobileMenuOpenBtn');
+const mobileQuickCreateBtn = document.getElementById('mobileQuickCreateBtn');
+
+function isMobileViewport() {
+    return window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+}
+
+function closeMobileSidebar() {
+    if (appSidebar) appSidebar.classList.remove('mobile-open');
+    if (mobileSidebarBackdrop) mobileSidebarBackdrop.classList.remove('open');
+    document.body.classList.remove('mobile-drawer-open');
+}
+
+function openMobileSidebar() {
+    if (appSidebar) appSidebar.classList.add('mobile-open');
+    if (mobileSidebarBackdrop) mobileSidebarBackdrop.classList.add('open');
+    document.body.classList.add('mobile-drawer-open');
+}
+
 if (sidebarToggleBtn && appSidebar) {
     sidebarToggleBtn.addEventListener('click', () => {
+        if (isMobileViewport()) {
+            if (appSidebar.classList.contains('mobile-open')) {
+                closeMobileSidebar();
+            } else {
+                openMobileSidebar();
+            }
+            return;
+        }
         appSidebar.classList.toggle('collapsed');
         try {
             localStorage.setItem('sidebar_collapsed', appSidebar.classList.contains('collapsed'));
         } catch (_) {}
     });
     try {
-        if (localStorage.getItem('sidebar_collapsed') === 'true') {
+        if (!isMobileViewport() && localStorage.getItem('sidebar_collapsed') === 'true') {
             appSidebar.classList.add('collapsed');
         }
     } catch (_) {}
 }
+
+if (mobileSidebarBackdrop) {
+    mobileSidebarBackdrop.addEventListener('click', closeMobileSidebar);
+}
+if (mobileMenuOpenBtn) {
+    mobileMenuOpenBtn.addEventListener('click', () => {
+        if (appSidebar && appSidebar.classList.contains('mobile-open')) {
+            closeMobileSidebar();
+        } else {
+            openMobileSidebar();
+        }
+    });
+}
+if (mobileQuickCreateBtn) {
+    mobileQuickCreateBtn.addEventListener('click', () => {
+        closeMobileSidebar();
+        if (typeof openCardDetail === 'function') openCardDetail(null);
+    });
+}
+if (appSidebar) {
+    appSidebar.querySelectorAll('.view-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (isMobileViewport()) closeMobileSidebar();
+        });
+    });
+}
+window.addEventListener('resize', () => {
+    if (!isMobileViewport()) closeMobileSidebar();
+});
 
 // ── Boot Application ──────────────────────────────────────
 boot();

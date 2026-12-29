@@ -1,19 +1,56 @@
 {
+  "id": "/board",
   "name": "Kanban — Kurumsal Çevik Proje Yönetimi",
   "short_name": "Kanban",
   "description": "Gerçek zamanlı, AI Copilot destekli kurumsal çevik proje yönetimi ve sprint takip platformu.",
-  "start_url": "/board",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/board?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#4f46e5",
-  "orientation": "any",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0747a6",
+  "theme_color": "#0747a6",
+  "orientation": "portrait-primary",
+  "categories": ["productivity", "business"],
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kanban Panosu",
+      "short_name": "Pano",
+      "url": "/board",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Talep Portalı",
+      "short_name": "Portal",
+      "url": "/portal",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

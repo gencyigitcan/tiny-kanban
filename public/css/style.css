@@ -5751,3 +5751,459 @@ kbd {
   50% { opacity: 0.8; transform: scale(1.02); }
   100% { opacity: 1; transform: scale(1); }
 }
+
+/* ============================================================
+   MOBILE / iPHONE 13 & iPHONE 18 PRO & PWA OPTIMIZATION
+   ============================================================ */
+.mobile-sidebar-backdrop,
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    height: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  body.mobile-drawer-open {
+    overflow: hidden;
+  }
+
+  /* ── Prevent iOS Safari auto-zoom on form inputs ── */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* ── Top Global Navbar with Dynamic Island / Notch safe-area ── */
+  .jira-global-nav {
+    height: auto;
+    min-height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+    padding-top: max(8px, env(safe-area-inset-top));
+    gap: 8px;
+    position: sticky;
+    top: 0;
+  }
+
+  .jira-app-switcher,
+  .jira-top-menus {
+    display: none !important;
+  }
+
+  .jira-brand {
+    border-right: none;
+    padding-right: 0;
+    margin-right: 0;
+    font-size: 15px;
+  }
+
+  .jira-sidebar-toggle-btn {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 18px;
+  }
+
+  .jira-nav-right {
+    gap: 6px !important;
+    min-width: 0;
+  }
+
+  .jira-global-search,
+  .jira-search-wrap {
+    display: none !important;
+  }
+
+  .jira-create-btn,
+  #addCardBtn {
+    display: none !important;
+  }
+
+  .jira-avatar-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  /* ── Slide-over Mobile Sidebar Drawer ── */
+  .app-layout {
+    min-height: calc(100dvh - 52px - env(safe-area-inset-top));
+    overflow-x: hidden;
+  }
+
+  .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(82vw, 300px) !important;
+    min-width: min(82vw, 300px) !important;
+    max-width: 300px !important;
+    height: 100dvh !important;
+    z-index: 3200 !important;
+    transform: translateX(-105%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 8px 0 32px rgba(9, 30, 66, 0.28);
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-left: env(safe-area-inset-left);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Override old 64px collapse rule so drawer shows full labels */
+  .app-sidebar .sidebar-app-name,
+  .app-sidebar .sidebar-version,
+  .app-sidebar .ws-name,
+  .app-sidebar .ws-arrow,
+  .app-sidebar .sidebar-section-title,
+  .app-sidebar .sidebar-nav .view-tab span:not(.nav-icon),
+  .app-sidebar .sidebar-new-ticket-btn span.label,
+  .app-sidebar .user-profile-info,
+  .app-sidebar .sidebar-env-switch,
+  .app-sidebar .sidebar-project-text {
+    display: flex !important;
+  }
+
+  .app-sidebar .sidebar-nav .view-tab {
+    justify-content: flex-start !important;
+    padding: 12px 14px !important;
+    min-height: 44px;
+    font-size: 14px;
+    gap: 10px;
+  }
+
+  .mobile-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 30, 66, 0.52);
+    backdrop-filter: blur(2px);
+    z-index: 3100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .mobile-sidebar-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ── Subheader & View Tabs ── */
+  .app-main {
+    min-width: 0;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .jira-subnav-header {
+    padding: 10px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)) !important;
+  }
+
+  .jira-subnav-top {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 8px;
+  }
+
+  .jira-breadcrumbs {
+    font-size: 12px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .jira-subnav-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .jira-subnav-actions .btn {
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  .jira-sprint-badge {
+    font-size: 11px;
+    max-width: 100%;
+  }
+
+  .jira-view-tabs-bar {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px;
+    margin-top: 8px;
+    padding-bottom: 2px;
+  }
+
+  .jira-view-tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jira-view-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 12px !important;
+    font-size: 13px !important;
+    min-height: 40px;
+  }
+
+  /* ── Quick Filters Bar ── */
+  .jira-quick-filters-bar {
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)) !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+  }
+
+  .jira-quick-filters-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jira-quick-filters-left,
+  .jira-quick-filters-right {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .jira-filter-select,
+  .jira-quick-pill {
+    font-size: 13px !important;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  /* ── Native-Feel Horizontal Swipe-Snap Kanban Columns ── */
+  .board-wrap {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 12px;
+    padding: 12px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)) !important;
+    gap: 12px !important;
+    align-items: flex-start;
+  }
+
+  .board-wrap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .board-wrap .column,
+  .board-wrap.cols-fit .column,
+  .board-wrap:not(.cols-fit) .column {
+    flex: 0 0 86vw !important;
+    min-width: 86vw !important;
+    max-width: 344px !important;
+    scroll-snap-align: start;
+  }
+
+  .card {
+    padding: 12px;
+    touch-action: manipulation;
+  }
+
+  /* ── Other Views: List, Backlog, Reports, Manager, Dashboard ── */
+  .manager-view-wrap,
+  .reports-dashboard,
+  .dashboard-wrap,
+  .list-view-wrap,
+  .backlog-wrap,
+  .gantt-container,
+  .audit-view-wrap {
+    padding: 14px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)) !important;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .manager-kpi-grid,
+  .dash-kpi-grid,
+  .dash-row {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .manager-view-header,
+  .reports-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .manager-quick-add {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reports-table,
+  .list-table,
+  .audit-table {
+    min-width: 560px;
+  }
+
+  /* ── Modals: Full-Width Bottom Sheet Feel on iPhone ── */
+  .modal-overlay {
+    padding: max(12px, env(safe-area-inset-top)) 0 0 0 !important;
+    align-items: flex-end !important;
+  }
+
+  .modal-overlay .modal,
+  #cardModal .modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 18px 18px 0 0 !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-header {
+    padding: 14px 16px !important;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--surface, #fff);
+    border-radius: 18px 18px 0 0;
+  }
+
+  .modal-body {
+    padding: 14px 16px !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+  }
+
+  .modal-footer {
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom)) 16px !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-footer .btn {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .jira-detail-grid,
+  .card-detail-grid,
+  .form-row,
+  .form-grid-2 {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+  }
+
+  /* ── Dropdowns stay inside viewport ── */
+  .jira-nav-dropdown,
+  .jira-user-dropdown,
+  .notif-dropdown {
+    position: fixed !important;
+    top: calc(56px + env(safe-area-inset-top)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 70dvh;
+    overflow-y: auto;
+    z-index: 3500 !important;
+  }
+
+  /* ── Auth / Login Modal on iPhone ── */
+  .auth-card,
+  .auth-modal-card {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+    margin: auto !important;
+    border-radius: 18px !important;
+  }
+
+  /* ── Fixed Bottom Navigation Bar (iOS Tab Bar) ── */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2500;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border-top: 1px solid rgba(9, 30, 66, 0.1);
+    padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    box-shadow: 0 -4px 20px rgba(9, 30, 66, 0.06);
+  }
+
+  .mobile-nav-item {
+    background: transparent;
+    border: none;
+    color: #5e6c84;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    min-height: 44px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: color 0.15s ease;
+  }
+
+  .mobile-nav-item .m-icon {
+    font-size: 18px;
+    line-height: 1.1;
+  }
+
+  .mobile-nav-item.active {
+    color: #0052cc;
+  }
+
+  .mobile-nav-create .m-create-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0052cc, #4f46e5);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 82, 204, 0.35);
+    transform: translateY(-6px);
+  }
+}
